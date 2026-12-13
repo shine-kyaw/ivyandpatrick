@@ -25,6 +25,8 @@ export type RsvpInput = {
   plusOneName: string;
   phone: string;
   email: string;
+  /** Guest asked for an email copy of their reply (needs an email address). */
+  sendReceipt: boolean;
   dietary: DietaryOption[];
   dietaryOther: string;
   message: string;
@@ -41,6 +43,7 @@ export const EMPTY_RSVP: RsvpInput = {
   plusOneName: "",
   phone: "",
   email: "",
+  sendReceipt: false,
   dietary: [],
   dietaryOther: "",
   message: "",
@@ -54,6 +57,7 @@ export const FIELD_ORDER: Field[] = [
   "plusOneName",
   "phone",
   "email",
+  "sendReceipt",
   "dietary",
   "dietaryOther",
   "message",
@@ -147,7 +151,7 @@ export function validateField(field: Field, v: RsvpInput): ErrorCode | undefined
       return n < LIMITS.phoneDigits.min || n > LIMITS.phoneDigits.max ? "phone" : undefined;
     }
     case "email":
-      if (!v.email) return undefined;
+      if (!v.email) return v.sendReceipt ? "required" : undefined;
       if (v.email.length > LIMITS.email) return "tooLong";
       return EMAIL.test(v.email) ? undefined : "email";
     case "dietary":
@@ -156,6 +160,8 @@ export function validateField(field: Field, v: RsvpInput): ErrorCode | undefined
       return [...v.dietaryOther].length > LIMITS.dietaryOther ? "tooLong" : undefined;
     case "message":
       return [...v.message].length > LIMITS.message ? "tooLong" : undefined;
+    case "sendReceipt":
+      return undefined;
   }
 }
 
@@ -172,7 +178,7 @@ export function validate(v: RsvpInput): Errors {
 export function parse(body: unknown): RsvpInput | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const b = body as Record<string, unknown>;
-  const allowed = new Set<string>([...FIELD_ORDER, "website", "elapsedMs", "lang"]);
+  const allowed = new Set<string>([...FIELD_ORDER, "website", "elapsedMs", "lang", "editId", "editToken"]);
   if (Object.keys(b).some((k) => !allowed.has(k))) return null;
 
   const pick = <T extends string>(x: unknown, opts: readonly T[]): T | "" =>
@@ -190,6 +196,7 @@ export function parse(body: unknown): RsvpInput | null {
     plusOneName: clean(b.plusOneName),
     phone: normalisePhone(clean(b.phone)),
     email: clean(b.email).toLowerCase(),
+    sendReceipt: b.sendReceipt === true,
     dietary: [...new Set(dietary)],
     dietaryOther: clean(b.dietaryOther),
     message: clean(b.message, true),

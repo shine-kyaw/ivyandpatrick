@@ -25,7 +25,7 @@ export async function GET() {
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
     ...(wedding.venue.mapUrl ? [`URL:${wedding.venue.mapUrl}`] : []),
-    "UID:ceremony-20270328@patrick-and-ivy",
+    "UID:ceremony-20270302@patrick-and-ivy",
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
     `DTSTART:${stamp(wedding.date, wedding.ceremony.start)}`,
     `DTEND:${stamp(wedding.date, wedding.ceremony.end)}`,

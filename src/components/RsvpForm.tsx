@@ -25,8 +25,12 @@ const DRAFT_KEY = "pi:rsvp-draft";
 const MIN_FORM_MS = 3000; // must match the API's bot threshold
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-type FailureCode = "network" | "not_configured" | "rate_limited" | "locked" | "invalid";
-type Status = { kind: "idle" } | { kind: "sending" } | { kind: "failed"; code: FailureCode } | { kind: "done"; sent: RsvpInput };
+const SAVED_KEY = "pi:rsvp-saved";
+type FailureCode = "network" | "not_configured" | "rate_limited" | "locked" | "invalid" | "not_found";
+type Status = { kind: "idle" } | { kind: "sending" } | { kind: "failed"; code: FailureCode };
+
+/** The guest's own reply, kept on their device so they can come back and change it. */
+type Saved = { id: string; token: string; values: RsvpInput };
 
 const MAX: Partial<Record<Field, number>> = {
   name: LIMITS.name.max,
@@ -44,6 +48,27 @@ function readDraft(): RsvpInput | null {
     return { ...EMPTY_RSVP, ...d, dietary: Array.isArray(d.dietary) ? d.dietary : [] };
   } catch {
     return null;
+  }
+}
+
+function readSaved(): Saved | null {
+  try {
+    const raw = localStorage.getItem(SAVED_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw) as Saved;
+    if (!s?.id || !s?.token || !s?.values) return null;
+    return { ...s, values: { ...EMPTY_RSVP, ...s.values } };
+  } catch {
+    return null;
+  }
+}
+
+function writeSaved(s: Saved | null) {
+  try {
+    if (s) localStorage.setItem(SAVED_KEY, JSON.stringify(s));
+    else localStorage.removeItem(SAVED_KEY);
+  } catch {
+    // storage unavailable: the reply is still sent, it just isn't remembered here
   }
 }
 
@@ -70,6 +95,13 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
   // submit button stays disabled, so an early tap can't fall back to a native
   // submission.
   const [ready, setReady] = useState(false);
+  // "saved" shows the guest's reply with "Change my response"; "form" is the form.
+  const [mode, setMode] = useState<"loading" | "form" | "saved">("loading");
+  const [saved, setSaved] = useState<Saved | null>(null);
+  // Set while changing an earlier reply, so the same row is updated.
+  const [editing, setEditing] = useState<{ id: string; token: string } | null>(null);
+  const [linkInvalid, setLinkInvalid] = useState(false);
+  const [copySentTo, setCopySentTo] = useState("");
   // Time on the form, measured on this device only (performance.now), so a
   // phone with a wrong clock can never be mistaken for a bot.
   const mountedAt = useRef(0);
@@ -79,19 +111,63 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
 
   useEffect(() => {
     mountedAt.current = performance.now();
-    const draft = readDraft();
-    if (draft) setValues(draft);
-    setReady(true);
+    let cancelled = false;
+
+    async function init() {
+      // A private edit link from the email copy: /?rsvp=<id>.<token>
+      const params = new URLSearchParams(window.location.search);
+      const link = params.get("rsvp");
+      if (link) {
+        const [id, token] = link.split(".");
+        let data: { ok?: boolean; values?: RsvpInput } = {};
+        let ok = false;
+        try {
+          const res = await fetch(`/api/rsvp?id=${encodeURIComponent(id ?? "")}&token=${encodeURIComponent(token ?? "")}`, { cache: "no-store" });
+          data = (await res.json().catch(() => ({}))) as typeof data;
+          ok = res.ok;
+        } catch {
+          // fall through to whatever is saved on this device
+        }
+        // Only the run that wasn't cancelled (React may mount twice) tidies the address bar.
+        if (cancelled) return;
+        params.delete("rsvp");
+        const q = params.toString();
+        window.history.replaceState(null, "", `${window.location.pathname}${q ? `?${q}` : ""}${window.location.hash}`);
+        if (ok && data.ok && data.values) {
+          const s: Saved = { id, token, values: { ...EMPTY_RSVP, ...data.values } };
+          writeSaved(s);
+          setSaved(s);
+          setMode("saved");
+          setReady(true);
+          return;
+        }
+        setLinkInvalid(true);
+      }
+      if (cancelled) return;
+      const s = readSaved();
+      if (s) {
+        setSaved(s);
+        setMode("saved");
+      } else {
+        const draft = readDraft();
+        if (draft) setValues(draft);
+        setMode("form");
+      }
+      setReady(true);
+    }
+    void init();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
     // Skips the first commit, which still holds the empty form, so a saved
     // draft is never overwritten before it has been restored.
-    if (ready && status.kind !== "done") writeDraft(values);
-  }, [ready, values, status.kind]);
+    if (ready && mode === "form" && !editing) writeDraft(values);
+  }, [ready, values, mode, editing]);
 
   useEffect(() => {
-    if (status.kind === "done") doneHeading.current?.focus();
     if (status.kind === "failed") failRef.current?.focus();
   }, [status.kind]);
 
@@ -147,12 +223,40 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
           website: honeypot.current?.value ?? "",
           elapsedMs: Math.round(performance.now() - mountedAt.current),
           lang,
+          ...(editing ? { editId: editing.id, editToken: editing.token } : {}),
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; errors?: Errors };
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        errors?: Errors;
+        id?: string;
+        token?: string;
+      };
       if (res.ok && data.ok) {
         writeDraft(null);
-        setStatus({ kind: "done", sent: clean });
+        const s: Saved | null = data.id && data.token ? { id: data.id, token: data.token, values: clean } : null;
+        if (s) {
+          writeSaved(s);
+          setSaved(s);
+        }
+        setCopySentTo(clean.sendReceipt ? clean.email : "");
+        setEditing(null);
+        setLinkInvalid(false);
+        setStatus({ kind: "idle" });
+        setMode("saved");
+        requestAnimationFrame(() => {
+          document.getElementById("rsvp")?.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+          doneHeading.current?.focus({ preventScroll: true });
+        });
+        return;
+      }
+      if (res.status === 404 && data.error === "not_found") {
+        // The earlier reply can't be found any more: the next send creates a new one.
+        setEditing(null);
+        writeSaved(null);
+        setSaved(null);
+        setStatus({ kind: "failed", code: "not_found" });
         return;
       }
       if (res.status === 422 && data.errors) {
@@ -165,7 +269,7 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
         if (first) focusField(first);
         return;
       }
-      const known: FailureCode[] = ["not_configured", "rate_limited", "locked", "invalid"];
+      const known: FailureCode[] = ["not_configured", "rate_limited", "locked", "invalid", "not_found"];
       setStatus({ kind: "failed", code: known.includes(data.error as FailureCode) ? (data.error as FailureCode) : "network" });
     } catch {
       setStatus({ kind: "failed", code: "network" });
@@ -182,15 +286,21 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
     });
   }
 
-  function startAnother() {
-    setValues(EMPTY_RSVP);
+  function openForm(next: RsvpInput, edit: { id: string; token: string } | null) {
+    setValues(next);
+    setEditing(edit);
     setShown(new Set());
     setServerErrors({});
     setSummary([]);
+    setCopySentTo("");
     mountedAt.current = performance.now();
     setStatus({ kind: "idle" });
+    setMode("form");
     requestAnimationFrame(() => document.getElementById(id("name"))?.focus());
   }
+
+  const changeResponse = () => saved && openForm({ ...saved.values, sendReceipt: false }, { id: saved.id, token: saved.token });
+  const replyForOther = () => openForm(EMPTY_RSVP, null);
 
   const contact = content.wedding.contact;
 
@@ -205,21 +315,28 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
             {t.heading}
           </h2>
           <Divider />
-          {status.kind !== "done" && (
+          {mode === "form" && (
             <>
               <p className="rsvp__intro">{t.intro}</p>
               {content.deadline && <p className="rsvp__deadline">{fill(t.deadline, { date: content.deadline[lang] })}</p>}
               {content.late && <p className="rsvp__late">{t.late}</p>}
+              {linkInvalid && <p className="rsvp__late">{t.linkInvalid}</p>}
             </>
           )}
         </header>
 
-        {status.kind === "done" ? (
-          <Done
+        {mode === "loading" ? (
+          <p className="rsvp__loading" role="status">
+            {t.loadingSaved}
+          </p>
+        ) : mode === "saved" && saved ? (
+          <SavedReply
             t={t}
-            sent={status.sent}
+            saved={saved.values}
+            copySentTo={copySentTo}
             headingRef={doneHeading}
-            onAnother={startAnother}
+            onChange={changeResponse}
+            onOther={replyForOther}
           />
         ) : (
           <form className="form" method="post" onSubmit={submit} noValidate aria-describedby={id("req")}>
@@ -345,6 +462,30 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
               maxLength={LIMITS.email}
             />
 
+            <div className="field" data-field="sendReceipt">
+              <label className="choice choice--check choice--receipt" data-checked={values.sendReceipt || undefined}>
+                <input
+                  id={id("sendReceipt")}
+                  className="choice__input"
+                  type="checkbox"
+                  name="sendReceipt"
+                  checked={values.sendReceipt}
+                  aria-describedby={id("sendReceipt-hint")}
+                  onChange={(e) => {
+                    update("sendReceipt", e.target.checked);
+                    if (e.target.checked && !values.email) reveal("email");
+                  }}
+                />
+                <span className="choice__mark" aria-hidden="true" />
+                <span className="choice__text">
+                  {t.receipt}
+                  <span className="choice__hint" id={id("sendReceipt-hint")}>
+                    {t.receiptHint}
+                  </span>
+                </span>
+              </label>
+            </div>
+
             {values.attending === "yes" && (
               <div className="form__reveal">
                 <fieldset className="field field--group" data-field="dietary" aria-describedby={id("dietary-hint")}>
@@ -431,7 +572,7 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
                 disabled={!ready || status.kind === "sending"}
                 aria-busy={status.kind === "sending"}
               >
-                {status.kind === "sending" ? t.sending : t.submit}
+                {status.kind === "sending" ? t.sending : editing ? t.updateSubmit : t.submit}
               </button>
               <p className="form__privacy">{t.privacy}</p>
             </div>
@@ -452,6 +593,7 @@ function labelFor(f: Field, t: T): string {
     plusOneName: t.plusOneName,
     phone: t.phone,
     email: t.email,
+    sendReceipt: t.receipt,
     dietary: t.dietary,
     dietaryOther: t.dietaryOther,
     message: t.message,
@@ -459,28 +601,41 @@ function labelFor(f: Field, t: T): string {
   return map[f];
 }
 
-function Done({
+function SavedReply({
   t,
-  sent,
+  saved,
+  copySentTo,
   headingRef,
-  onAnother,
+  onChange,
+  onOther,
 }: {
   t: T;
-  sent: RsvpInput;
+  saved: RsvpInput;
+  copySentTo: string;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
-  onAnother: () => void;
+  onChange: () => void;
+  onOther: () => void;
 }) {
-  const yes = sent.attending === "yes";
-  const diet = [...sent.dietary.map((d) => t.dietaryOptions[d]), sent.dietaryOther].filter(Boolean).join(", ");
+  const yes = saved.attending === "yes";
+  const diet = [...saved.dietary.map((d) => t.dietaryOptions[d]), saved.dietaryOther].filter(Boolean).join(", ");
+  const line = !yes ? t.savedNo : saved.plusOne === "yes" && saved.plusOneName ? fill(t.savedYesGuest, { guest: saved.plusOneName }) : t.savedYes;
   return (
-    <div className="done">
-      <h3 className="done__title" tabIndex={-1} ref={headingRef}>
-        {yes ? t.thanksYes : t.thanksNo}
+    <div className="saved" role="status">
+      <span className="saved__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+      <p className="saved__eyebrow">{t.savedEyebrow}</p>
+      <h3 className="saved__title" tabIndex={-1} ref={headingRef}>
+        {fill(t.savedTitle, { name: saved.name })}
       </h3>
+      <p className="saved__line">{line}</p>
+      {copySentTo && <p className="saved__copy">{fill(t.savedCopy, { email: copySentTo })}</p>}
       <dl className="done__summary">
         <div>
           <dt>{t.summaryName}</dt>
-          <dd>{sent.name}</dd>
+          <dd>{saved.name}</dd>
         </div>
         <div>
           <dt>{t.summaryAttending}</dt>
@@ -489,7 +644,7 @@ function Done({
         {yes && (
           <div>
             <dt>{t.summaryGuest}</dt>
-            <dd>{sent.plusOne === "yes" ? sent.plusOneName : t.summaryNone}</dd>
+            <dd>{saved.plusOne === "yes" ? saved.plusOneName : t.summaryNone}</dd>
           </div>
         )}
         {yes && (
@@ -499,11 +654,14 @@ function Done({
           </div>
         )}
       </dl>
-      <div className="done__actions">
-        <button type="button" className="btn btn--link" onClick={onAnother}>
-          {t.another}
+      <p className="saved__note">{t.savedNote}</p>
+      <div className="saved__actions">
+        <button type="button" className="btn btn--primary" onClick={onChange}>
+          {t.change}
         </button>
-        <p className="done__hint">{t.anotherHint}</p>
+        <button type="button" className="btn btn--link" onClick={onOther}>
+          {t.replyForOther}
+        </button>
       </div>
     </div>
   );

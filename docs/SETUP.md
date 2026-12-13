@@ -65,7 +65,15 @@ Optional variables:
 | `SITE_PASSWORD_VERIFIER` | Overrides the password without a code change (`npm run password -- "new"` prints it) |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Rate limits shared across serverless instances (otherwise per instance) |
 
-## 2. Guest password
+Guests can change their reply (the site remembers it on their device) and can
+ask for an email copy. Copies are sent by this script from the Google account
+that owns it, so when Google asks for permissions in step 9 it will include
+"Send email as you" — allow it.
+
+## 2. Guest password (currently OFF)
+
+The site is open to anyone with the link (Dec 2026). To bring the password
+screen back, add the Vercel environment variable `SITE_GATE` = `on` and redeploy.
 
 A placeholder password was set at build time and shared with Aster privately
 (case and spaces are ignored when guests type it). Change it before sending
@@ -84,7 +92,8 @@ anything missing. As of 2026-09-27 everything essential is filled:
 
 - Venue: Lotte Ballroom, LOTTE HOTEL YANGON (address and Google Maps place
   from the hotel's own location page)
-- RSVP deadline: 1 November 2026 (placeholder — confirm with the couple)
+- Date: Tuesday 2 March 2027 (moved from the 28 March printed on the card)
+- RSVP deadline: none
 - Contact: patrickivy.rsvp@gmail.com (shown only past the password)
 - Optional, not set: gifts note
 

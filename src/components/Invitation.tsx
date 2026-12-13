@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import CardDialog from "./CardDialog";
-import Hero from "./Hero";
+import { useEffect } from "react";
+import Couple, { PhotoBand } from "./Couple";
+import Landing from "./Landing";
 import LangToggle, { useLang } from "./LangToggle";
 import Reveal from "./Reveal";
 import RsvpForm from "./RsvpForm";
-import { Contact, Details, Faq, Footer } from "./Sections";
-import StickyBar from "./StickyBar";
+import { Contact, Faq, Footer } from "./Sections";
+import TabBar from "./TabBar";
 import type { Lang, SiteContent } from "./types";
 
 /** Sections drift up gently as they arrive. Content is never hidden without JS. */
@@ -33,36 +33,29 @@ function useRise() {
   }, []);
 }
 
+/**
+ * Laid out after the reference invitation: the day's details first, the RSVP
+ * straight after, then the couple, a photograph, questions and a bottom tab bar.
+ */
 export default function Invitation({ initialLang, content }: { initialLang: Lang; content: SiteContent }) {
   const [lang, setLang] = useLang(initialLang);
-  const [cardOpen, setCardOpen] = useState(false);
   const t = content.dicts[lang];
   useRise();
 
   return (
     <>
       <Reveal skipLabel={t.reveal.skip} />
-      <LangToggle
-        lang={lang}
-        onChange={setLang}
-        labels={{ en: content.dicts.en.meta, my: content.dicts.my.meta }}
-      />
+      <LangToggle lang={lang} onChange={setLang} labels={{ en: content.dicts.en.meta, my: content.dicts.my.meta }} />
       <main className="page" lang={lang}>
-        <Hero lang={lang} content={content} onViewCard={() => setCardOpen(true)} />
-        <Details lang={lang} content={content} />
+        <Landing lang={lang} content={content} />
         <RsvpForm lang={lang} content={content} />
+        <Couple lang={lang} content={content} />
+        <PhotoBand lang={lang} content={content} />
         <Faq lang={lang} content={content} />
         <Contact lang={lang} content={content} />
       </main>
       <Footer lang={lang} content={content} />
-      <StickyBar label={t.sticky.cta} />
-      <CardDialog
-        open={cardOpen}
-        onClose={() => setCardOpen(false)}
-        title={t.card.title}
-        closeLabel={t.card.close}
-        alt={t.card.alt}
-      />
+      <TabBar labels={t.tabs} />
     </>
   );
 }

@@ -41,7 +41,8 @@ export type Wedding = {
 };
 
 export const wedding: Wedding = {
-  date: "2027-03-28",
+  // Moved from 28 March (the date printed on the card) to 2 March — confirmed by Aster 2026-12-13.
+  date: "2027-03-02",
   ceremony: { start: "11:00", end: "13:30" },
   venue: {
     name: "Lotte Ballroom",
@@ -56,7 +57,7 @@ export const wedding: Wedding = {
   },
   timezoneLabel: { en: "Myanmar time", my: "မြန်မာစံတော်ချိန်" },
   utcOffset: "+06:30",
-  rsvpDeadline: "2026-11-01",
+  rsvpDeadline: null,
   contact: { email: "patrickivy.rsvp@gmail.com" },
   gifts: null,
 };

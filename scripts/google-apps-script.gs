@@ -1,8 +1,7 @@
 /**
  * Patrick & Ivy — RSVP receiver for Google Sheets.
  *
- * Full step-by-step setup is in docs/SETUP.md,
- * section 1. In short:
+ * Full step-by-step setup is in docs/SETUP.md, section 1. In short:
  *  1. In the Google Sheet: Extensions → Apps Script, paste this whole file.
  *  2. Replace PASTE_A_LONG_RANDOM_SECRET below with the secret Aster gave you.
  *  3. Deploy → New deployment → Web app. Execute as: Me. Who has access: Anyone.
@@ -10,13 +9,18 @@
  *     RSVP_WEBHOOK_SECRET, then redeploy the site.
  *
  * "Anyone" only means the website can reach this script; without the secret it
- * refuses to write, and it never returns sheet data.
+ * refuses everything. Guests can change their reply: the website sends the row
+ * again with its submission_id, and it overwrites that same row only when the
+ * hash of the guest's private edit token matches. Email copies are sent from
+ * the Google account that owns this script.
  */
 
 const SECRET = "PASTE_A_LONG_RANDOM_SECRET";
+const FROM_NAME = "Patrick & Ivy";
 
 const HEADERS = [
   "submitted_at",
+  "updated_at",
   "language",
   "name",
   "attending",
@@ -30,6 +34,7 @@ const HEADERS = [
   "message",
   "late",
   "submission_id",
+  "edit_hash",
   "device",
 ];
 
@@ -39,22 +44,43 @@ function doPost(e) {
     if (!SECRET || SECRET === "PASTE_A_LONG_RANDOM_SECRET" || body.secret !== SECRET) {
       return json({ ok: false, error: "forbidden" });
     }
-    const row = body.row || {};
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = responsesSheet(ss);
+    const action = body.action || "create";
 
+    if (action === "get") {
+      const found = findRow(sheet, body.id, body.editHash);
+      return found ? json({ ok: true, row: found.record }) : json({ ok: false, error: "not_found" });
+    }
+
+    const row = body.row || {};
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
-      sheet.appendRow(HEADERS.map((h) => safe(row[h])));
+      if (action === "update") {
+        const found = findRow(sheet, row.submission_id, body.editHash);
+        if (!found) return json({ ok: false, error: "not_found" });
+        row.submitted_at = found.record.submitted_at; // keep the first reply's time
+        sheet.getRange(found.index, 1, 1, HEADERS.length).setValues([HEADERS.map((h) => safe(row[h]))]);
+      } else {
+        sheet.appendRow(HEADERS.map((h) => safe(row[h])));
+      }
       try {
         updateSummary(ss);
       } catch (summaryErr) {
-        // The reply is saved; a summary hiccup must not report it as failed.
         console.error("summary failed: " + summaryErr);
       }
     } finally {
       lock.releaseLock();
+    }
+
+    if (body.receipt) {
+      try {
+        sendReceipt(body.receipt, action === "update");
+      } catch (mailErr) {
+        // The reply is saved; a mail hiccup must not report it as failed.
+        console.error("receipt failed: " + mailErr);
+      }
     }
     return json({ ok: true });
   } catch (err) {
@@ -62,12 +88,59 @@ function doPost(e) {
   }
 }
 
+/** The row for a submission_id, only if the edit-token hash matches. */
+function findRow(sheet, id, editHash) {
+  if (!id || !editHash || sheet.getLastRow() < 2) return null;
+  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, HEADERS.length).getValues();
+  const idCol = HEADERS.indexOf("submission_id");
+  const hashCol = HEADERS.indexOf("edit_hash");
+  for (let i = 0; i < values.length; i++) {
+    if (String(values[i][idCol]) === String(id)) {
+      if (String(values[i][hashCol]) !== String(editHash)) return null;
+      const record = {};
+      HEADERS.forEach((h, c) => (record[h] = values[i][c] instanceof Date ? values[i][c].toISOString() : values[i][c]));
+      return { index: i + 2, record };
+    }
+  }
+  return null;
+}
+
+/** The guest's copy: what they answered and a private link to change it. */
+function sendReceipt(r, isUpdate) {
+  if (!r || !r.to) return;
+  const my = r.lang === "my";
+  const subject = my
+    ? "ပိုင်သာထူး နှင့် စုမြတ်လင်း — သင့်ပြန်ကြားစာ"
+    : isUpdate
+      ? "Your updated reply — Patrick & Ivy, 2 March 2027"
+      : "Your reply — Patrick & Ivy, 2 March 2027";
+  const intro = my
+    ? "ပြန်ကြားပေးသည့်အတွက် ကျေးဇူးတင်ပါသည်။ သင့်ပြန်ကြားစာမှာ —"
+    : "Thank you for replying. Here is what you sent us:";
+  const changeText = my ? "အဖြေ ပြောင်းလဲရန်" : "Change my response";
+  const note = my
+    ? "ဤလင့်ခ်သည် သင့်အတွက်သာ ဖြစ်ပါသည်။ အခြားသူများနှင့် မမျှဝေပါနှင့်။"
+    : "This link is just for you, so please don't share it.";
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  const rows = (r.summary || [])
+    .map((x) => `<tr><td style="padding:6px 14px 6px 0;color:#7d6134;font-size:13px;vertical-align:top">${esc(x.label)}</td><td style="padding:6px 0;color:#4a4033">${esc(x.value)}</td></tr>`)
+    .join("");
+  const html =
+    `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:28px;background:#fbfaf5;border:1px solid #e3d2ae">` +
+    `<p style="text-align:center;font-size:26px;font-style:italic;color:#4a4033;margin:0">Patrick &amp; Ivy</p>` +
+    `<p style="text-align:center;font-size:12px;letter-spacing:3px;color:#7d6134;margin:6px 0 22px">02 · 03 · 2027 · LOTTE HOTEL YANGON</p>` +
+    `<p style="color:#4a4033">${esc(intro)}</p><table style="border-collapse:collapse;margin:8px 0 22px">${rows}</table>` +
+    `<p style="text-align:center"><a href="${esc(r.editUrl)}" style="display:inline-block;padding:12px 24px;background:#7d6134;color:#fbfaf5;text-decoration:none;border-radius:2px">${esc(changeText)}</a></p>` +
+    `<p style="font-size:12px;color:#6b604f;text-align:center">${esc(note)}</p></div>`;
+  const plain = `${intro}\n\n${(r.summary || []).map((x) => `${x.label}: ${x.value}`).join("\n")}\n\n${changeText}: ${r.editUrl}\n${note}`;
+
+  MailApp.sendEmail({ to: r.to, subject, body: plain, htmlBody: html, name: FROM_NAME });
+}
+
 /** Adds "RSVP → Refresh summary" to the sheet menu, for after manual edits. */
 function onOpen() {
-  SpreadsheetApp.getUi()
-    .createMenu("RSVP")
-    .addItem("Refresh summary", "refreshSummary")
-    .addToUi();
+  SpreadsheetApp.getUi().createMenu("RSVP").addItem("Refresh summary", "refreshSummary").addToUi();
 }
 
 function refreshSummary() {
@@ -86,72 +159,56 @@ function responsesSheet(ss) {
     sheet.setFrozenRows(1);
     sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
     // Phone numbers stay text, so leading + and zeros survive.
-    sheet.getRange("G:H").setNumberFormat("@");
+    sheet.getRange("H:I").setNumberFormat("@");
+    // The edit hash is only for matching; keep it out of the way.
+    sheet.hideColumns(HEADERS.indexOf("edit_hash") + 1);
   }
   return sheet;
 }
 
 /**
- * The Summary tab, rebuilt after every reply. Every submission stays in
- * Responses (nothing is overwritten); the headline totals use each guest's
- * LATEST reply, matched by phone number, so a changed answer isn't counted twice.
+ * The Summary tab, rebuilt after every reply. Each reply is one row (edits
+ * overwrite it), so totals count rows directly; the "same phone" line flags
+ * possible duplicates for the couple to check.
  */
 function updateSummary(ss) {
   const responses = ss.getSheetByName("Responses");
   const rows = responses.getLastRow() > 1 ? responses.getRange(2, 1, responses.getLastRow() - 1, HEADERS.length).getValues() : [];
   const col = (name) => HEADERS.indexOf(name);
-
-  // One person = same phone AND same name, so a household replying for each
-  // member from one phone is still counted per person. "Latest" is by
-  // submitted_at, so sorting the Responses tab never changes the totals.
   const norm = (v) => String(v || "").replace(/^'/, "").toLowerCase().replace(/\s+/g, " ").trim();
-  const stamp = (r) => {
-    const v = r[col("submitted_at")];
-    return v instanceof Date ? v.toISOString() : String(v);
-  };
-  const latest = new Map();
+
   const namesByPhone = new Map();
   rows.forEach((r) => {
     const phone = norm(r[col("phone_digits")]);
-    const name = norm(r[col("name")]);
-    const key = phone + "|" + name;
-    const prev = latest.get(key);
-    if (!prev || stamp(r) >= stamp(prev)) latest.set(key, r);
-    if (phone) namesByPhone.set(phone, (namesByPhone.get(phone) || new Set()).add(name));
+    if (phone) namesByPhone.set(phone, (namesByPhone.get(phone) || new Set()).add(norm(r[col("name")])));
   });
-  const current = Array.from(latest.values());
-  const sharedPhones = Array.from(namesByPhone.values()).filter((names) => names.size > 1).length;
+  const samePhone = Array.from(namesByPhone.values()).filter((names) => names.size > 1).length;
 
-  const count = (list, fn) => list.filter(fn).length;
+  const count = (fn) => rows.filter(fn).length;
   const yes = (r) => r[col("attending")] === "yes";
   const guest = (r) => yes(r) && r[col("plus_one")] === "yes";
-  const diet = (list, opt) => count(list, (r) => yes(r) && String(r[col("dietary")]).split(", ").indexOf(opt) !== -1);
+  const diet = (opt) => count((r) => yes(r) && String(r[col("dietary")]).split(", ").indexOf(opt) !== -1);
 
   const table = [
-    ["Latest reply per guest (same phone + name)", ""],
-    ["Guests replied", current.length],
-    ["Accepting", count(current, yes)],
-    ["…bringing a guest", count(current, guest)],
-    ["Total people attending", count(current, yes) + count(current, guest)],
-    ["Declining", count(current, (r) => r[col("attending")] === "no")],
+    ["Replies", rows.length],
+    ["Accepting", count(yes)],
+    ["…bringing a guest", count(guest)],
+    ["Total people attending", count(yes) + count(guest)],
+    ["Declining", count((r) => r[col("attending")] === "no")],
     ["", ""],
     ["Dietary (people accepting)", ""],
-    ["Vegetarian", diet(current, "vegetarian")],
-    ["Vegan", diet(current, "vegan")],
-    ["No beef", diet(current, "no-beef")],
-    ["No pork", diet(current, "no-pork")],
-    ["Halal", diet(current, "halal")],
-    ["Other notes", count(current, (r) => yes(r) && String(r[col("dietary_other")]).trim() !== "")],
+    ["Vegetarian", diet("vegetarian")],
+    ["Vegan", diet("vegan")],
+    ["No beef", diet("no-beef")],
+    ["No pork", diet("no-pork")],
+    ["Halal", diet("halal")],
+    ["Other notes", count((r) => yes(r) && String(r[col("dietary_other")]).trim() !== "")],
     ["", ""],
-    ["All submissions (including changed answers)", rows.length],
-    ["Phones used by more than one name (check)", sharedPhones],
-    // Sheets may turn "TRUE" into a boolean on append, so compare case-insensitively.
-    ["Late replies", count(rows, (r) => String(r[col("late")]).toUpperCase() === "TRUE")],
+    ["Phones used by more than one name (check)", samePhone],
   ];
 
   let sheet = ss.getSheetByName("Summary");
   if (!sheet) sheet = ss.insertSheet("Summary");
-  // Only columns A:B belong to this summary; notes elsewhere on the tab survive.
   sheet.getRange(1, 1, Math.max(sheet.getLastRow(), table.length), 2).clearContent();
   sheet.getRange(1, 1, table.length, 2).setValues(table);
   sheet.getRange("A1:A").setFontWeight("bold");

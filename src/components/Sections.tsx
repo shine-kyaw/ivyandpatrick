@@ -8,73 +8,10 @@ function telHref(phone: string) {
   return `tel:${phone.replace(/[^\d+]/g, "")}`;
 }
 
-export function Details({ lang, content }: Props) {
-  const t = content.dicts[lang];
-  const { wedding } = content;
-  const d = t.details;
-
-  return (
-    <section className="details" aria-labelledby="details-title">
-      <Sprig name="a" className="details__sprig" />
-      <header className="section-head" data-rise>
-        <h2 id="details-title" className="section-title">
-          {d.heading}
-        </h2>
-        <Divider />
-      </header>
-
-      <div className="details__grid">
-        <article className="detail" data-rise>
-          <h3 className="detail__title">{d.whenTitle}</h3>
-          <p className="detail__main">{t.date.long}</p>
-          <p className="detail__sub">
-            {t.date.time}
-            {wedding.timezoneLabel && ` · ${wedding.timezoneLabel[lang]}`}
-          </p>
-          <a className="detail__action" href="/calendar.ics" download>
-            {d.calendar}
-          </a>
-        </article>
-
-        <article className="detail" data-rise>
-          <h3 className="detail__title">{d.whereTitle}</h3>
-          <p className="detail__main" lang="en">
-            {wedding.venue.name}
-          </p>
-          {wedding.venue.hotel && (
-            <p className="detail__hotel" lang="en">
-              {wedding.venue.hotel}
-            </p>
-          )}
-          <p className="detail__sub">{wedding.venue.address ? wedding.venue.address[lang] : d.addressPending}</p>
-          {wedding.venue.mapUrl && (
-            <a className="detail__action" href={wedding.venue.mapUrl} target="_blank" rel="noopener noreferrer">
-              {d.map}
-            </a>
-          )}
-        </article>
-
-        <article className="detail" data-rise>
-          <h3 className="detail__title">{d.wearTitle}</h3>
-          <p className="detail__main">{d.wear}</p>
-          <p className="detail__sub">{d.wearNote}</p>
-        </article>
-
-        {wedding.gifts && (
-          <article className="detail" data-rise>
-            <h3 className="detail__title">{d.giftsTitle}</h3>
-            <p className="detail__sub">{wedding.gifts[lang]}</p>
-          </article>
-        )}
-      </div>
-    </section>
-  );
-}
-
 export function Faq({ lang, content }: Props) {
   const f = content.dicts[lang].faq;
   return (
-    <section className="faq" aria-labelledby="faq-title">
+    <section id="faq" className="faq" aria-labelledby="faq-title">
       <header className="section-head" data-rise>
         <h2 id="faq-title" className="section-title">
           {f.heading}
