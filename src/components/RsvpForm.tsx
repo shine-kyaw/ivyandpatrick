@@ -532,6 +532,7 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
             <TextField
               id={id("message")}
               label={t.message}
+              hint={t.messageHint}
               optional={t.optional}
               value={values.message}
               error={errorFor("message") && message("message", errorFor("message")!)}

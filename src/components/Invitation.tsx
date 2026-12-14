@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import Couple, { PhotoBand } from "./Couple";
+import Couple from "./Couple";
 import Landing from "./Landing";
 import LangToggle, { useLang } from "./LangToggle";
 import Reveal from "./Reveal";
@@ -50,7 +50,6 @@ export default function Invitation({ initialLang, content }: { initialLang: Lang
         <Landing lang={lang} content={content} />
         <RsvpForm lang={lang} content={content} />
         <Couple lang={lang} content={content} />
-        <PhotoBand lang={lang} content={content} />
         <Faq lang={lang} content={content} />
         <Contact lang={lang} content={content} />
       </main>

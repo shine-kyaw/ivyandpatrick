@@ -213,6 +213,31 @@ function updateSummary(ss) {
   sheet.getRange(1, 1, table.length, 2).setValues(table);
   sheet.getRange("A1:A").setFontWeight("bold");
   sheet.setColumnWidth(1, 300);
+
+  updateWishes(ss, rows);
+}
+
+/**
+ * The Wishes tab: every guest's message to the couple, newest first, in one
+ * readable place. Private — nothing here is shown on the website.
+ */
+function updateWishes(ss, rows) {
+  const col = (name) => HEADERS.indexOf(name);
+  const wishes = rows
+    .filter((r) => String(r[col("message")]).trim() !== "")
+    .map((r) => [r[col("updated_at")] || r[col("submitted_at")], r[col("name")], r[col("attending")] === "yes" ? "Coming" : "Can't come", r[col("message")]])
+    .sort((a, b) => String(b[0]).localeCompare(String(a[0])));
+
+  let sheet = ss.getSheetByName("Wishes");
+  if (!sheet) sheet = ss.insertSheet("Wishes");
+  sheet.clearContents();
+  const table = [["When", "From", "Reply", "Wish"]].concat(wishes);
+  sheet.getRange(1, 1, table.length, 4).setValues(table);
+  sheet.getRange(1, 1, 1, 4).setFontWeight("bold");
+  sheet.setFrozenRows(1);
+  sheet.setColumnWidth(2, 200);
+  sheet.setColumnWidth(4, 520);
+  sheet.getRange("D:D").setWrap(true);
 }
 
 /** Never let a guest's text run as a formula. */

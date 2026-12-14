@@ -66,6 +66,8 @@ export const wedding: Wedding = {
 export const couple = {
   groom: {
     name: "Patrick",
+    // Full name, confirmed by Aster 2026-12-14; shown as "Paing Thar Htoo @ Patrick".
+    fullName: "Paing Thar Htoo",
     nameMy: "ပိုင်သာထူး",
     parentsMy: "ဒေါ်ရီရီသာ",
     credentials: [
@@ -75,6 +77,7 @@ export const couple = {
   },
   bride: {
     name: "Ivy",
+    fullName: "Su Myat Linn",
     nameMy: "စုမြတ်လင်း",
     parentsMy: "ဦးဖေဝင်း + ဒေါ်လင်းလင်းမြင့်",
     credentials: [

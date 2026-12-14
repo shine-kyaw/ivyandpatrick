@@ -78,14 +78,18 @@ export default function Landing({ lang, content }: Props) {
             {lang === "my" ? (
               <>
                 <span lang="my" className="landing__name-my">{couple.groom.nameMy}</span>
+                <span className="landing__alias" lang="en">@ {couple.groom.name}</span>
                 <span className="landing__amp">{t.hero.and}</span>
                 <span lang="my" className="landing__name-my">{couple.bride.nameMy}</span>
+                <span className="landing__alias" lang="en">@ {couple.bride.name}</span>
               </>
             ) : (
               <>
-                <span className="landing__name">{couple.groom.name}</span>
+                <span className="landing__name">{couple.groom.fullName}</span>
+                <span className="landing__alias">@ {couple.groom.name}</span>
                 <span className="landing__amp">&amp;</span>
-                <span className="landing__name">{couple.bride.name}</span>
+                <span className="landing__name">{couple.bride.fullName}</span>
+                <span className="landing__alias">@ {couple.bride.name}</span>
               </>
             )}
           </h1>

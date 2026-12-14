@@ -67,7 +67,6 @@ const en = {
     groom: "The groom",
     bride: "The bride",
     photoAlt: "Patrick and Ivy",
-    placeholder: "Photo for now — the wedding photos are on their way.",
   },
   date: {
     long: "Tuesday, 2 March 2027",
@@ -119,7 +118,8 @@ const en = {
     },
     dietaryOther: "Allergies or anything else",
     dietaryOtherHint: "Please say who it is for.",
-    message: "A message for Patrick & Ivy",
+    message: "Your wishes for Patrick & Ivy",
+    messageHint: "Only Patrick and Ivy will read this. It is not shown on the website.",
     counter: "{n} / {max}",
     privacy: "Your details are used only to plan the wedding and are never shared with anyone else.",
     submit: "Send reply",

@@ -25,12 +25,13 @@ function PersonBlock({ person, lang, role, relation }: { person: Person; lang: L
           <span lang="my" className="person__name-my">
             {person.nameMy}
           </span>{" "}
-          <span className="person__name-en person__name-en--aside">({person.name})</span>
+          <span className="person__name-en person__name-en--aside" lang="en">@ {person.name}</span>
         </p>
       ) : (
         <>
           <p className="person__name">
-            <span className="person__name-en">{person.name}</span>
+            <span className="person__name-en">{person.fullName}</span>{" "}
+            <span className="person__alias">@ {person.name}</span>
           </p>
           <p lang="my" className="person__name-sub">
             {person.nameMy}
@@ -64,8 +65,7 @@ export default function Couple({ lang, content }: Props) {
       </header>
 
       <figure className="couple__photo" data-rise>
-        <img src="/photos/couple.webp" width={900} height={1200} alt={t.couple.photoAlt} loading="lazy" decoding="async" />
-        <figcaption className="couple__placeholder">{t.couple.placeholder}</figcaption>
+        <img src="/photos/couple.webp" width={900} height={1349} alt={t.couple.photoAlt} loading="lazy" decoding="async" />
       </figure>
 
       <p className="couple__card-title" lang="my" data-rise>
@@ -81,23 +81,6 @@ export default function Couple({ lang, content }: Props) {
       <p className="couple__text" data-rise>
         {t.hero.body}
       </p>
-    </section>
-  );
-}
-
-/** A full-width photograph between sections (placeholder until the wedding photos arrive). */
-export function PhotoBand({ lang, content }: Props) {
-  const t = content.dicts[lang];
-  return (
-    <section className="band" aria-label={t.couple.photoAlt}>
-      <img className="band__img" src="/photos/band.webp" width={1438} height={960} alt="" loading="lazy" decoding="async" />
-      <div className="band__veil" />
-      <div className="band__text">
-        <p className="band__names">
-          Patrick <span>&amp;</span> Ivy
-        </p>
-        <p className="band__date">{t.footer.date}</p>
-      </div>
     </section>
   );
 }
