@@ -95,9 +95,14 @@ type Op =
 
 // ---------------------------------------------------------------- Google Sheet (Apps Script)
 
+function envValue(name: string): string {
+  return (process.env[name] ?? "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
+}
+
 async function webhook(op: Op): Promise<StoreResult<{ row?: Record<string, unknown> }>> {
-  const url = process.env.RSVP_WEBHOOK_URL!;
-  const secret = process.env.RSVP_WEBHOOK_SECRET!;
+  // Values pasted into the Vercel dashboard can pick up spaces, line breaks or quotes.
+  const url = envValue("RSVP_WEBHOOK_URL");
+  const secret = envValue("RSVP_WEBHOOK_SECRET");
   try {
     const res = await fetch(url, {
       method: "POST",
@@ -116,7 +121,7 @@ async function webhook(op: Op): Promise<StoreResult<{ row?: Record<string, unkno
     }
     if (res.ok && data.ok === true) return { ok: true, row: data.row };
     if (data.error === "not_found") return { ok: false, reason: "not_found" };
-    console.error("rsvp webhook rejected", res.status, text.slice(0, 200));
+    console.error("rsvp webhook rejected", res.status, data.error ?? (text.trimStart().startsWith("<") ? "html-page" : text.slice(0, 120)));
     return { ok: false, reason: "upstream" };
   } catch (err) {
     console.error("rsvp webhook failed", (err as Error).name);
@@ -170,7 +175,7 @@ async function devOp(op: Op): Promise<StoreResult<{ row?: Record<string, unknown
 // ---------------------------------------------------------------- public API
 
 function run(op: Op) {
-  if (process.env.RSVP_WEBHOOK_URL && process.env.RSVP_WEBHOOK_SECRET) return webhook(op);
+  if (envValue("RSVP_WEBHOOK_URL") && envValue("RSVP_WEBHOOK_SECRET")) return webhook(op);
   if (process.env.NODE_ENV !== "production") return devOp(op);
   return Promise.resolve({ ok: false, reason: "not_configured" } as const);
 }

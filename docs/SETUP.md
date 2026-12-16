@@ -45,7 +45,7 @@ Do this signed in to the Google account that should own the replies
 
 ### D. Test
 
-13. Open the site, enter the password, send a test reply.
+13. Open the site and send a test reply (tick "Email me a copy" to test the email too).
 14. In the sheet: a **Responses** tab appears with the row, and a **Summary**
     tab with totals. Delete the test row, then use the sheet menu
     **RSVP → Refresh summary** (reload the sheet once for the menu to appear).
