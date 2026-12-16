@@ -26,8 +26,6 @@ const HEADERS = [
   "attending",
   "plus_one",
   "plus_one_name",
-  "phone_raw",
-  "phone_digits",
   "email",
   "dietary",
   "dietary_other",
@@ -158,8 +156,6 @@ function responsesSheet(ss) {
     sheet.appendRow(HEADERS);
     sheet.setFrozenRows(1);
     sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
-    // Phone numbers stay text, so leading + and zeros survive.
-    sheet.getRange("H:I").setNumberFormat("@");
     // The edit hash is only for matching; keep it out of the way.
     sheet.hideColumns(HEADERS.indexOf("edit_hash") + 1);
   }
@@ -168,7 +164,7 @@ function responsesSheet(ss) {
 
 /**
  * The Summary tab, rebuilt after every reply. Each reply is one row (edits
- * overwrite it), so totals count rows directly; the "same phone" line flags
+ * overwrite it), so totals count rows directly; the "same name" line flags
  * possible duplicates for the couple to check.
  */
 function updateSummary(ss) {
@@ -177,12 +173,13 @@ function updateSummary(ss) {
   const col = (name) => HEADERS.indexOf(name);
   const norm = (v) => String(v || "").replace(/^'/, "").toLowerCase().replace(/\s+/g, " ").trim();
 
-  const namesByPhone = new Map();
+  // A guest who replied twice from two phones shows up as two rows with one name.
+  const replies = new Map();
   rows.forEach((r) => {
-    const phone = norm(r[col("phone_digits")]);
-    if (phone) namesByPhone.set(phone, (namesByPhone.get(phone) || new Set()).add(norm(r[col("name")])));
+    const name = norm(r[col("name")]);
+    if (name) replies.set(name, (replies.get(name) || 0) + 1);
   });
-  const samePhone = Array.from(namesByPhone.values()).filter((names) => names.size > 1).length;
+  const sameName = Array.from(replies.values()).filter((n) => n > 1).length;
 
   const count = (fn) => rows.filter(fn).length;
   const yes = (r) => r[col("attending")] === "yes";
@@ -204,7 +201,7 @@ function updateSummary(ss) {
     ["Halal", diet("halal")],
     ["Other notes", count((r) => yes(r) && String(r[col("dietary_other")]).trim() !== "")],
     ["", ""],
-    ["Phones used by more than one name (check)", samePhone],
+    ["Names that replied more than once (check)", sameName],
   ];
 
   let sheet = ss.getSheetByName("Summary");

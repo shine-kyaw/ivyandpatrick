@@ -36,7 +36,6 @@ function buildReceipt(v: RsvpInput, lang: Lang, editUrl: string): Receipt {
     { label: t.summaryAttending, value: yes ? t.summaryYes : t.summaryNo },
     ...(yes ? [{ label: t.summaryGuest, value: v.plusOne === "yes" ? v.plusOneName : t.summaryNone }] : []),
     ...(yes ? [{ label: t.summaryDietary, value: diet || t.summaryNone }] : []),
-    { label: t.phone, value: v.phone },
     ...(v.message ? [{ label: t.message, value: v.message }] : []),
   ];
   return { to: v.email, lang, editUrl, summary };

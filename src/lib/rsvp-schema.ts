@@ -9,8 +9,6 @@ export type DietaryOption = (typeof DIETARY_OPTIONS)[number];
 
 export const LIMITS = {
   name: { min: 2, max: 80 },
-  phoneDigits: { min: 7, max: 15 },
-  phoneRaw: 32,
   email: 120,
   dietaryOther: 200,
   message: 500,
@@ -23,7 +21,6 @@ export type RsvpInput = {
   attending: "" | "yes" | "no";
   plusOne: "" | "yes" | "no";
   plusOneName: string;
-  phone: string;
   email: string;
   /** Guest asked for an email copy of their reply (needs an email address). */
   sendReceipt: boolean;
@@ -33,7 +30,7 @@ export type RsvpInput = {
 };
 
 export type Field = keyof RsvpInput;
-export type ErrorCode = "required" | "choose" | "tooShort" | "tooLong" | "phone" | "email";
+export type ErrorCode = "required" | "choose" | "tooShort" | "tooLong" | "email";
 export type Errors = Partial<Record<Field, ErrorCode>>;
 
 export const EMPTY_RSVP: RsvpInput = {
@@ -41,7 +38,6 @@ export const EMPTY_RSVP: RsvpInput = {
   attending: "",
   plusOne: "",
   plusOneName: "",
-  phone: "",
   email: "",
   sendReceipt: false,
   dietary: [],
@@ -55,7 +51,6 @@ export const FIELD_ORDER: Field[] = [
   "attending",
   "plusOne",
   "plusOneName",
-  "phone",
   "email",
   "sendReceipt",
   "dietary",
@@ -82,28 +77,7 @@ export function clean(value: unknown, multiline = false): string {
   return v.trim();
 }
 
-/**
- * Numbers pasted from contacts, Viber or WhatsApp often carry invisible
- * direction marks and typographic dashes. Normalise them away before checking.
- */
-export function normalisePhone(phone: string): string {
-  let out = "";
-  for (const ch of phone) {
-    const c = ch.codePointAt(0)!;
-    if ((c >= 0x2010 && c <= 0x2015) || c === 0x2212) out += "-";
-    else if (!/\p{Cf}/u.test(ch)) out += ch;
-  }
-  return out.replace(/\s+/g, " ").trim();
-}
-
-export function phoneDigits(phone: string): string {
-  // Myanmar numerals typed on a Burmese keyboard count as digits too.
-  const western = phone.replace(/[၀-၉]/g, (d) => String(d.charCodeAt(0) - 0x1040));
-  return western.replace(/\D/g, "");
-}
-
 const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
-const PHONE_CHARS = /^[+\d၀-၉\s().-]*$/;
 
 export function isVisible(field: Field, v: RsvpInput): boolean {
   switch (field) {
@@ -143,13 +117,6 @@ export function validateField(field: Field, v: RsvpInput): ErrorCode | undefined
       return v.attending === "yes" || v.attending === "no" ? undefined : "choose";
     case "plusOne":
       return v.plusOne === "yes" || v.plusOne === "no" ? undefined : "choose";
-    case "phone": {
-      const phone = normalisePhone(v.phone);
-      if (!phone) return "required";
-      if (phone.length > LIMITS.phoneRaw || !PHONE_CHARS.test(phone)) return "phone";
-      const n = phoneDigits(phone).length;
-      return n < LIMITS.phoneDigits.min || n > LIMITS.phoneDigits.max ? "phone" : undefined;
-    }
     case "email":
       if (!v.email) return v.sendReceipt ? "required" : undefined;
       if (v.email.length > LIMITS.email) return "tooLong";
@@ -178,7 +145,8 @@ export function validate(v: RsvpInput): Errors {
 export function parse(body: unknown): RsvpInput | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const b = body as Record<string, unknown>;
-  const allowed = new Set<string>([...FIELD_ORDER, "website", "elapsedMs", "lang", "editId", "editToken"]);
+  // "phone" was retired in Dec 2026; a page cached from before may still send it, so it is accepted and ignored.
+  const allowed = new Set<string>([...FIELD_ORDER, "website", "elapsedMs", "lang", "editId", "editToken", "phone"]);
   if (Object.keys(b).some((k) => !allowed.has(k))) return null;
 
   const pick = <T extends string>(x: unknown, opts: readonly T[]): T | "" =>
@@ -194,7 +162,6 @@ export function parse(body: unknown): RsvpInput | null {
     attending: pick(b.attending, ["yes", "no"] as const),
     plusOne: pick(b.plusOne, ["yes", "no"] as const),
     plusOneName: clean(b.plusOneName),
-    phone: normalisePhone(clean(b.phone)),
     email: clean(b.email).toLowerCase(),
     sendReceipt: b.sendReceipt === true,
     dietary: [...new Set(dietary)],

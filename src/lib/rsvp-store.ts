@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { EMPTY_RSVP, phoneDigits, sheetSafe, type DietaryOption, type Lang, type RsvpInput } from "./rsvp-schema";
+import { EMPTY_RSVP, sheetSafe, type DietaryOption, type Lang, type RsvpInput } from "./rsvp-schema";
 
 /**
  * One spreadsheet row. Column order is defined in scripts/google-apps-script.gs.
@@ -17,8 +17,6 @@ export type RsvpRow = {
   attending: "yes" | "no";
   plus_one: "yes" | "no" | "";
   plus_one_name: string;
-  phone_raw: string;
-  phone_digits: string;
   email: string;
   dietary: string;
   dietary_other: string;
@@ -56,8 +54,6 @@ export function toRow(
     attending: v.attending as "yes" | "no",
     plus_one: v.plusOne,
     plus_one_name: s(v.plusOneName),
-    phone_raw: s(v.phone),
-    phone_digits: phoneDigits(v.phone),
     email: s(v.email),
     dietary: v.dietary.join(", "),
     dietary_other: s(v.dietaryOther),
@@ -79,7 +75,6 @@ export function fromRow(r: Record<string, unknown>): RsvpInput {
     attending: pick(r.attending, ["yes", "no"] as const, ""),
     plusOne: pick(r.plus_one, ["yes", "no"] as const, ""),
     plusOneName: unsheet(r.plus_one_name),
-    phone: unsheet(r.phone_raw),
     email: unsheet(r.email),
     dietary: unsheet(r.dietary)
       .split(",")

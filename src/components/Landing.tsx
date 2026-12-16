@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Divider } from "./Ornament";
+import { Pyatthat } from "./Ornament";
 import type { Lang, SiteContent } from "./types";
 
 type Props = { lang: Lang; content: SiteContent };
@@ -70,7 +70,7 @@ export default function Landing({ lang, content }: Props) {
       <div className="invite">
         <img className="invite__top" src="/art/frame-top.webp" width={881} height={510} alt="" fetchPriority="high" decoding="async" />
         <div className="invite__body">
-          <Divider className="invite__divider" />
+          <Pyatthat className="landing__crown" />
           <p className="landing__eyebrow" data-rise-hero>
             {L.weddingOf}
           </p>

@@ -1,5 +1,5 @@
 import { fill } from "@/lib/format";
-import { Divider, Sprig } from "./Ornament";
+import { AcheikBand, KanoteRule, Sprig } from "./Ornament";
 import type { Lang, SiteContent } from "./types";
 
 type Props = { lang: Lang; content: SiteContent };
@@ -16,7 +16,7 @@ export function Faq({ lang, content }: Props) {
         <h2 id="faq-title" className="section-title">
           {f.heading}
         </h2>
-        <Divider />
+        <KanoteRule />
       </header>
       <div className="faq__list">
         {f.items.map((item) => (
@@ -76,6 +76,7 @@ export function Footer({ lang, content }: Props) {
   const { couple } = content;
   return (
     <footer className="footer">
+      <AcheikBand className="section-band" />
       <Sprig name="d" className="footer__sprig" />
       <p className="footer__names">
         Patrick <span className="footer__amp">&amp;</span> Ivy

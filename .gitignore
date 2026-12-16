@@ -17,3 +17,5 @@ Thumbs.db
 
 # raw photos dropped in for processing
 photos-incoming/
+mockups/
+public/_mockups/

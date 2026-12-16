@@ -104,8 +104,6 @@ const en = {
     plusOneYes: "Yes, one guest",
     plusOneNo: "No, just me",
     plusOneName: "Your guest’s full name",
-    phone: "Phone (Viber / WhatsApp)",
-    phoneHint: "Including your country code helps us reach you.",
     email: "Email",
     dietary: "Dietary requirements",
     dietaryHint: "For you and your guest. Tick any that apply.",
@@ -123,6 +121,14 @@ const en = {
     counter: "{n} / {max}",
     privacy: "Your details are used only to plan the wedding and are never shared with anyone else.",
     submit: "Send reply",
+    next: "Continue",
+    back: "Back",
+    stepOf: "Step {n} of {total}",
+    steps: {
+      you: "Your reply",
+      party: "You and your guest",
+      last: "A last word",
+    },
     sending: "Sending…",
     summaryTitle: "Please check the following:",
     errors: {
@@ -130,7 +136,6 @@ const en = {
       choose: "Please choose one.",
       tooShort: "Please enter the full name.",
       tooLong: "Please shorten this to {max} characters.",
-      phone: "Please enter a valid phone number (7–15 digits).",
       email: "Please enter a valid email address, or leave it blank.",
     },
     failure: {

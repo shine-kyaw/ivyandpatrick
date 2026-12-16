@@ -2461,3 +2461,183 @@ textarea.field__input {
     padding-bottom: 120px;
   }
 }
+
+/* ---------------------------------------------------------------- Burmese ornaments (Dec 2026) */
+
+:root {
+  /* acheik silk: blush ground, rose and gold waves, ivory highlight */
+  --acheik-bg: #f1d7d0;
+  --acheik-1: #c4a064;
+  --acheik-2: #c27b78;
+  --acheik-3: #fffaf6;
+  --acheik-edge: #c4a064;
+  --gold-mid: #b8975a;
+}
+
+.acheik {
+  display: block;
+  width: 100%;
+  height: 26px;
+}
+
+/* A silk band along the top edge of a section. */
+.section-band {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+}
+
+.pyatthat {
+  display: block;
+  color: var(--gold-mid);
+}
+
+.landing__crown {
+  width: clamp(92px, 25vw, 124px);
+  height: auto;
+  margin: 0 auto 14px;
+}
+
+.kanote {
+  display: block;
+  width: 200px;
+  height: 15px;
+  color: var(--gold-mid);
+}
+
+.couple__photo {
+  margin-top: 84px;
+}
+
+/* The palace roof sits on the apex of the photo's arch. */
+.couple__crown {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: -62px;
+  width: 84px;
+  height: auto;
+  transform: translateX(-50%);
+}
+
+.couple__photo img {
+  box-shadow:
+    0 0 0 5px var(--paper),
+    0 0 0 6.5px var(--gold-mid),
+    0 0 0 10px var(--paper),
+    0 0 0 10.8px var(--gold-soft),
+    0 30px 50px -28px rgba(101, 77, 39, 0.4);
+}
+
+/* The RSVP panel gets the double gold frame of a formal card. */
+.rsvp__panel {
+  border-color: var(--gold-mid);
+  box-shadow:
+    0 0 0 6px var(--blush-100),
+    0 0 0 7px var(--gold-soft),
+    0 30px 60px -30px rgba(101, 77, 39, 0.24);
+}
+
+/* ---------------------------------------------------------------- RSVP steps */
+
+.form__steps {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 22px;
+  text-align: center;
+}
+
+.steps {
+  display: flex;
+  gap: 8px;
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+
+.steps__dot {
+  width: 30px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--gold-soft);
+  transition: background-color 0.3s var(--ease), width 0.3s var(--ease);
+}
+
+.steps__dot[data-state="done"] {
+  background: var(--gold-mid);
+}
+
+.steps__dot[data-state="current"] {
+  width: 46px;
+  background: var(--gold-ink);
+}
+
+.form__step-count {
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+}
+
+[lang="my"] .form__step-count {
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+.form__step-title {
+  font-family: var(--f-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(26px, 6vw, 32px);
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+[lang="my"] .form__step-title {
+  font-family: var(--f-my);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.8;
+}
+
+.form__step-title:focus {
+  outline: none;
+}
+
+.form__step {
+  animation: step-in 0.45s var(--ease);
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form__step {
+    animation: none;
+  }
+}
+
+.form__nav {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.form__nav .btn--wide {
+  flex: 1;
+  width: auto;
+}
+
+.form__back {
+  flex: none;
+  padding-inline: 22px;
+}

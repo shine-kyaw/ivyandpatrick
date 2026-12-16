@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EMPTY_RSVP, normalisePhone, parse, phoneDigits, prune, sheetSafe, validate, type RsvpInput } from "../src/lib/rsvp-schema.ts";
+import { EMPTY_RSVP, parse, prune, sheetSafe, validate, type RsvpInput } from "../src/lib/rsvp-schema.ts";
 
-const base: RsvpInput = { ...EMPTY_RSVP, name: "Aung Aung", attending: "no", phone: "+95 9 123 456 789" };
+const base: RsvpInput = { ...EMPTY_RSVP, name: "Aung Aung", attending: "no" };
 
-test("a declining guest needs only name, answer and phone", () => {
+test("a declining guest needs only a name and an answer", () => {
   assert.deepEqual(validate(base), {});
 });
 
@@ -23,11 +23,15 @@ test("hidden answers are dropped, not sent", () => {
   assert.equal(v.dietaryOther, "");
 });
 
-test("phone numbers: 7–15 digits, Myanmar numerals count", () => {
-  assert.equal(phoneDigits("+၉၅ ၉ ၁၂၃"), "959123");
-  assert.equal(validate({ ...base, phone: "12345" }).phone, "phone");
-  assert.equal(validate({ ...base, phone: "call me" }).phone, "phone");
-  assert.equal(validate({ ...base, phone: "+၉၅ ၉ ၁၂၃ ၄၅၆ ၇၈၉" }).phone, undefined);
+test("a phone number from a page cached before phone was retired is accepted and dropped", () => {
+  const v = parse({ ...base, phone: "+95 9 123 456 789" })!;
+  assert.ok(v);
+  assert.equal("phone" in v, false);
+});
+
+test("asking for an email copy makes the email required", () => {
+  assert.equal(validate({ ...base, sendReceipt: true }).email, "required");
+  assert.equal(validate({ ...base, sendReceipt: true, email: "a@b.co" }).email, undefined);
 });
 
 test("names in any script are accepted; one character is not a name", () => {
@@ -58,13 +62,6 @@ test("spreadsheet formulas are neutralised", () => {
   assert.equal(sheetSafe("=HYPERLINK(1)"), "'=HYPERLINK(1)");
   assert.equal(sheetSafe("@me"), "'@me");
   assert.equal(sheetSafe("Aung"), "Aung");
-});
-
-test("pasted numbers with invisible direction marks and typographic dashes are accepted", () => {
-  const pasted = String.fromCodePoint(0x202a) + "+95 9" + String.fromCodePoint(0x2011) + "123 456 789" + String.fromCodePoint(0x202c);
-  assert.equal(normalisePhone(pasted), "+95 9-123 456 789");
-  assert.equal(validate({ ...base, phone: pasted }).phone, undefined);
-  assert.equal(parse({ ...base, phone: pasted })!.phone, "+95 9-123 456 789");
 });
 
 test("the API accepts elapsedMs and rejects the old startedAt field", () => {

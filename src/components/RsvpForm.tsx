@@ -8,7 +8,6 @@ import {
   FIELD_ORDER,
   LIMITS,
   isVisible,
-  normalisePhone,
   prune,
   validate,
   validateField,
@@ -18,7 +17,7 @@ import {
   type Field,
   type RsvpInput,
 } from "@/lib/rsvp-schema";
-import { Divider, Sprig } from "./Ornament";
+import { AcheikBand, KanoteRule, Sprig } from "./Ornament";
 import type { Lang, SiteContent } from "./types";
 
 const DRAFT_KEY = "pi:rsvp-draft";
@@ -31,6 +30,29 @@ type Status = { kind: "idle" } | { kind: "sending" } | { kind: "failed"; code: F
 
 /** The guest's own reply, kept on their device so they can come back and change it. */
 type Saved = { id: string; token: string; values: RsvpInput };
+
+/**
+ * The form comes in a few short steps of related questions. A guest who
+ * declines skips the middle one (guest and dietary only matter if coming).
+ */
+type StepKey = "you" | "party" | "last";
+const STEP_FIELDS: Record<StepKey, Field[]> = {
+  you: ["name", "attending"],
+  party: ["plusOne", "plusOneName", "dietary", "dietaryOther"],
+  last: ["message", "email", "sendReceipt"],
+};
+const stepsFor = (v: RsvpInput): StepKey[] => (v.attending === "no" ? ["you", "last"] : ["you", "party", "last"]);
+const stepOfField = (f: Field): StepKey => (Object.keys(STEP_FIELDS) as StepKey[]).find((k) => STEP_FIELDS[k].includes(f)) ?? "you";
+
+const MY_DIGITS = "၀၁၂၃၄၅၆၇၈၉";
+const digits = (n: number, lang: Lang) => (lang === "my" ? String(n).replace(/\d/g, (d) => MY_DIGITS[Number(d)]) : String(n));
+
+/** Only the fields the API knows, so old keys in a stored draft never get sent. */
+function known(v: RsvpInput): RsvpInput {
+  const out = { ...EMPTY_RSVP };
+  for (const f of FIELD_ORDER) (out as Record<Field, unknown>)[f] = v[f] ?? EMPTY_RSVP[f];
+  return out;
+}
 
 const MAX: Partial<Record<Field, number>> = {
   name: LIMITS.name.max,
@@ -45,7 +67,7 @@ function readDraft(): RsvpInput | null {
     const raw = sessionStorage.getItem(DRAFT_KEY);
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<RsvpInput>;
-    return { ...EMPTY_RSVP, ...d, dietary: Array.isArray(d.dietary) ? d.dietary : [] };
+    return known({ ...EMPTY_RSVP, ...d, dietary: Array.isArray(d.dietary) ? d.dietary : [] });
   } catch {
     return null;
   }
@@ -57,7 +79,7 @@ function readSaved(): Saved | null {
     if (!raw) return null;
     const s = JSON.parse(raw) as Saved;
     if (!s?.id || !s?.token || !s?.values) return null;
-    return { ...s, values: { ...EMPTY_RSVP, ...s.values } };
+    return { ...s, values: known({ ...EMPTY_RSVP, ...s.values }) };
   } catch {
     return null;
   }
@@ -102,6 +124,8 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
   const [editing, setEditing] = useState<{ id: string; token: string } | null>(null);
   const [linkInvalid, setLinkInvalid] = useState(false);
   const [copySentTo, setCopySentTo] = useState("");
+  const [step, setStep] = useState<StepKey>("you");
+  const stepHeading = useRef<HTMLHeadingElement>(null);
   // Time on the form, measured on this device only (performance.now), so a
   // phone with a wrong clock can never be mistaken for a bot.
   const mountedAt = useRef(0);
@@ -134,7 +158,7 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
         const q = params.toString();
         window.history.replaceState(null, "", `${window.location.pathname}${q ? `?${q}` : ""}${window.location.hash}`);
         if (ok && data.ok && data.values) {
-          const s: Saved = { id, token, values: { ...EMPTY_RSVP, ...data.values } };
+          const s: Saved = { id, token, values: known({ ...EMPTY_RSVP, ...data.values }) };
           writeSaved(s);
           setSaved(s);
           setMode("saved");
@@ -193,13 +217,14 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
   async function submit(e?: FormEvent) {
     e?.preventDefault();
     if (status.kind === "sending") return;
-    const clean = prune({
-      ...values,
-      name: values.name.trim(),
-      plusOneName: values.plusOneName.trim(),
-      phone: normalisePhone(values.phone),
-      email: values.email.trim(),
-    });
+    const clean = prune(
+      known({
+        ...values,
+        name: values.name.trim(),
+        plusOneName: values.plusOneName.trim(),
+        email: values.email.trim(),
+      }),
+    );
     const errors = validate(clean);
     const invalid = FIELD_ORDER.filter((f) => errors[f]);
     if (invalid.length) {
@@ -276,14 +301,51 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
     }
   }
 
+  const steps = stepsFor(values);
+  const stepIndex = Math.max(0, steps.indexOf(step));
+  const current = steps[stepIndex];
+  const isLast = stepIndex === steps.length - 1;
+
+  function goTo(next: StepKey) {
+    setStep(next);
+    setSummary([]);
+    if (status.kind === "failed") setStatus({ kind: "idle" });
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        document.getElementById("rsvp-form")?.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+        stepHeading.current?.focus({ preventScroll: true });
+      }),
+    );
+  }
+
+  /** Checks only this step's questions, then moves on. */
+  function next() {
+    const v = prune(values);
+    const invalid = STEP_FIELDS[current].filter((f) => validateField(f, v));
+    if (invalid.length) {
+      setShown((s) => new Set([...s, ...STEP_FIELDS[current]]));
+      focusField(invalid[0]);
+      return;
+    }
+    goTo(steps[stepIndex + 1]);
+  }
+
+  function onFormSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (isLast) void submit();
+    else next();
+  }
+
   function focusField(f: Field) {
-    requestAnimationFrame(() => {
+    // A problem on an earlier step brings the guest back to it first.
+    setStep(stepOfField(f));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
       const el =
         document.getElementById(id(f)) ??
         (document.querySelector(`[data-field="${f}"] input`) as HTMLElement | null);
       el?.focus({ preventScroll: true });
       el?.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
-    });
+    }));
   }
 
   function openForm(next: RsvpInput, edit: { id: string; token: string } | null) {
@@ -295,6 +357,7 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
     setCopySentTo("");
     mountedAt.current = performance.now();
     setStatus({ kind: "idle" });
+    setStep("you");
     setMode("form");
     requestAnimationFrame(() => document.getElementById(id("name"))?.focus());
   }
@@ -306,6 +369,7 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
 
   return (
     <section id="rsvp" className="rsvp" aria-labelledby="rsvp-title">
+      <AcheikBand className="section-band" />
       <Sprig name="b" className="rsvp__sprig rsvp__sprig--l" />
       <Sprig name="c" className="rsvp__sprig rsvp__sprig--r" />
 
@@ -314,7 +378,7 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
           <h2 id="rsvp-title" className="section-title">
             {t.heading}
           </h2>
-          <Divider />
+          <KanoteRule />
           {mode === "form" && (
             <>
               <p className="rsvp__intro">{t.intro}</p>
@@ -339,17 +403,31 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
             onOther={replyForOther}
           />
         ) : (
-          <form className="form" method="post" onSubmit={submit} noValidate aria-describedby={id("req")}>
-            <p id={id("req")} className="form__note">
-              {t.requiredNote}
-            </p>
+          <form id="rsvp-form" className="form" method="post" onSubmit={onFormSubmit} noValidate aria-describedby={id("req")}>
+            <div className="form__steps">
+              <ol className="steps" aria-hidden="true">
+                {steps.map((k, i) => (
+                  <li key={k} className="steps__dot" data-state={i < stepIndex ? "done" : i === stepIndex ? "current" : undefined} />
+                ))}
+              </ol>
+              <p className="form__step-count">{fill(t.stepOf, { n: digits(stepIndex + 1, lang), total: digits(steps.length, lang) })}</p>
+              <h3 className="form__step-title" tabIndex={-1} ref={stepHeading}>
+                {t.steps[current]}
+              </h3>
+            </div>
 
-            {summary.some((x) => errorFor(x.field)) && (
+            {current === "you" && (
+              <p id={id("req")} className="form__note">
+                {t.requiredNote}
+              </p>
+            )}
+
+            {summary.some((x) => STEP_FIELDS[current].includes(x.field) && errorFor(x.field)) && (
               <div className="form__summary" role="alert">
                 <p className="form__summary-title">{t.summaryTitle}</p>
                 <ul>
                   {summary
-                    .filter((x) => errorFor(x.field))
+                    .filter((x) => STEP_FIELDS[current].includes(x.field) && errorFor(x.field))
                     .map((x) => (
                       <li key={x.field}>
                         <a
@@ -368,37 +446,41 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
               </div>
             )}
 
-            <TextField
-              id={id("name")}
-              label={t.name}
-              value={values.name}
-              error={errorFor("name") && message("name", errorFor("name")!)}
-              onChange={(v) => update("name", v)}
-              onBlur={() => reveal("name")}
-              autoComplete="name"
-              maxLength={LIMITS.name.max + 20}
-              required
-            />
+            {current === "you" && (
+              <div className="form__step">
+                <TextField
+                  id={id("name")}
+                  label={t.name}
+                  value={values.name}
+                  error={errorFor("name") && message("name", errorFor("name")!)}
+                  onChange={(v) => update("name", v)}
+                  onBlur={() => reveal("name")}
+                  autoComplete="name"
+                  maxLength={LIMITS.name.max + 20}
+                  required
+                />
 
-            <ChoiceGroup
-              field="attending"
-              legend={t.attending}
-              name={id("attending")}
-              value={values.attending}
-              options={[
-                { value: "yes", label: t.yes, mark: "yes" },
-                { value: "no", label: t.no, mark: "no" },
-              ]}
-              error={errorFor("attending") && message("attending", errorFor("attending")!)}
-              onChange={(v) => {
-                update("attending", v as RsvpInput["attending"]);
-                reveal("attending");
-              }}
-              large
-            />
+                <ChoiceGroup
+                  field="attending"
+                  legend={t.attending}
+                  name={id("attending")}
+                  value={values.attending}
+                  options={[
+                    { value: "yes", label: t.yes, mark: "yes" },
+                    { value: "no", label: t.no, mark: "no" },
+                  ]}
+                  error={errorFor("attending") && message("attending", errorFor("attending")!)}
+                  onChange={(v) => {
+                    update("attending", v as RsvpInput["attending"]);
+                    reveal("attending");
+                  }}
+                  large
+                />
+              </div>
+            )}
 
-            {values.attending === "yes" && (
-              <div className="form__reveal">
+            {current === "party" && (
+              <div className="form__step">
                 <ChoiceGroup
                   field="plusOne"
                   legend={t.plusOne}
@@ -429,65 +511,6 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
                     />
                   </div>
                 )}
-              </div>
-            )}
-
-            <TextField
-              id={id("phone")}
-              label={t.phone}
-              hint={t.phoneHint}
-              value={values.phone}
-              error={errorFor("phone") && message("phone", errorFor("phone")!)}
-              onChange={(v) => update("phone", v)}
-              onBlur={() => reveal("phone")}
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              maxLength={LIMITS.phoneRaw}
-              required
-            />
-
-            <TextField
-              id={id("email")}
-              label={t.email}
-              optional={t.optional}
-              value={values.email}
-              error={errorFor("email") && message("email", errorFor("email")!)}
-              onChange={(v) => update("email", v)}
-              onBlur={() => reveal("email")}
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              autoCapitalize="none"
-              maxLength={LIMITS.email}
-            />
-
-            <div className="field" data-field="sendReceipt">
-              <label className="choice choice--check choice--receipt" data-checked={values.sendReceipt || undefined}>
-                <input
-                  id={id("sendReceipt")}
-                  className="choice__input"
-                  type="checkbox"
-                  name="sendReceipt"
-                  checked={values.sendReceipt}
-                  aria-describedby={id("sendReceipt-hint")}
-                  onChange={(e) => {
-                    update("sendReceipt", e.target.checked);
-                    if (e.target.checked && !values.email) reveal("email");
-                  }}
-                />
-                <span className="choice__mark" aria-hidden="true" />
-                <span className="choice__text">
-                  {t.receipt}
-                  <span className="choice__hint" id={id("sendReceipt-hint")}>
-                    {t.receiptHint}
-                  </span>
-                </span>
-              </label>
-            </div>
-
-            {values.attending === "yes" && (
-              <div className="form__reveal">
                 <fieldset className="field field--group" data-field="dietary" aria-describedby={id("dietary-hint")}>
                   <legend className="field__label">
                     {t.dietary} <span className="field__optional">({t.optional})</span>
@@ -529,20 +552,63 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
               </div>
             )}
 
-            <TextField
-              id={id("message")}
-              label={t.message}
-              hint={t.messageHint}
-              optional={t.optional}
-              value={values.message}
-              error={errorFor("message") && message("message", errorFor("message")!)}
-              onChange={(v) => update("message", v)}
-              onBlur={() => reveal("message")}
-              multiline
-              maxLength={LIMITS.message * 5}
-              counter={fill(t.counter, { n: [...values.message].length, max: LIMITS.message })}
-              counterOver={[...values.message].length > LIMITS.message}
-            />
+            {current === "last" && (
+              <div className="form__step">
+                <TextField
+                  id={id("message")}
+                  label={t.message}
+                  hint={t.messageHint}
+                  optional={t.optional}
+                  value={values.message}
+                  error={errorFor("message") && message("message", errorFor("message")!)}
+                  onChange={(v) => update("message", v)}
+                  onBlur={() => reveal("message")}
+                  multiline
+                  maxLength={LIMITS.message * 5}
+                  counter={fill(t.counter, { n: [...values.message].length, max: LIMITS.message })}
+                  counterOver={[...values.message].length > LIMITS.message}
+                />
+
+                <TextField
+                  id={id("email")}
+                  label={t.email}
+                  optional={t.optional}
+                  value={values.email}
+                  error={errorFor("email") && message("email", errorFor("email")!)}
+                  onChange={(v) => update("email", v)}
+                  onBlur={() => reveal("email")}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  maxLength={LIMITS.email}
+                />
+
+                <div className="field" data-field="sendReceipt">
+                  <label className="choice choice--check choice--receipt" data-checked={values.sendReceipt || undefined}>
+                    <input
+                      id={id("sendReceipt")}
+                      className="choice__input"
+                      type="checkbox"
+                      name="sendReceipt"
+                      checked={values.sendReceipt}
+                      aria-describedby={id("sendReceipt-hint")}
+                      onChange={(e) => {
+                        update("sendReceipt", e.target.checked);
+                        if (e.target.checked && !values.email) reveal("email");
+                      }}
+                    />
+                    <span className="choice__mark" aria-hidden="true" />
+                    <span className="choice__text">
+                      {t.receipt}
+                      <span className="choice__hint" id={id("sendReceipt-hint")}>
+                        {t.receiptHint}
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+            )}
 
             {/* Honeypot: invisible to people, irresistible to bots. */}
             <div className="hp" aria-hidden="true">
@@ -552,7 +618,7 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
               </label>
             </div>
 
-            {status.kind === "failed" && (
+            {isLast && status.kind === "failed" && (
               <div className="form__failure" tabIndex={-1} ref={failRef}>
                 <p>{t.failure[status.code]}</p>
                 {contact && status.code !== "locked" && (
@@ -567,15 +633,22 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
             )}
 
             <div className="form__submit">
-              <button
-                type="submit"
-                className="btn btn--primary btn--wide"
-                disabled={!ready || status.kind === "sending"}
-                aria-busy={status.kind === "sending"}
-              >
-                {status.kind === "sending" ? t.sending : editing ? t.updateSubmit : t.submit}
-              </button>
-              <p className="form__privacy">{t.privacy}</p>
+              <div className="form__nav">
+                {stepIndex > 0 && (
+                  <button type="button" className="btn btn--ghost form__back" onClick={() => goTo(steps[stepIndex - 1])} disabled={status.kind === "sending"}>
+                    {t.back}
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="btn btn--primary btn--wide"
+                  disabled={!ready || status.kind === "sending"}
+                  aria-busy={status.kind === "sending"}
+                >
+                  {!isLast ? t.next : status.kind === "sending" ? t.sending : editing ? t.updateSubmit : t.submit}
+                </button>
+              </div>
+              {isLast && <p className="form__privacy">{t.privacy}</p>}
             </div>
           </form>
         )}
@@ -592,7 +665,6 @@ function labelFor(f: Field, t: T): string {
     attending: t.attending,
     plusOne: t.plusOne,
     plusOneName: t.plusOneName,
-    phone: t.phone,
     email: t.email,
     sendReceipt: t.receipt,
     dietary: t.dietary,
