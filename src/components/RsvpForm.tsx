@@ -125,6 +125,9 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
   const [linkInvalid, setLinkInvalid] = useState(false);
   const [copySentTo, setCopySentTo] = useState("");
   const [step, setStep] = useState<StepKey>("you");
+  // "Something else" is ticked, or the guest has already written their own requirement.
+  const [otherTicked, setOtherTicked] = useState(false);
+  const otherOpen = otherTicked || values.dietaryOther !== "";
   const stepHeading = useRef<HTMLHeadingElement>(null);
   // Time on the form, measured on this device only (performance.now), so a
   // phone with a wrong clock can never be mistaken for a bot.
@@ -358,6 +361,7 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
     mountedAt.current = performance.now();
     setStatus({ kind: "idle" });
     setStep("you");
+    setOtherTicked(false);
     setMode("form");
     requestAnimationFrame(() => document.getElementById(id("name"))?.focus());
   }
@@ -533,12 +537,30 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
                         <span className="choice__text">{t.dietaryOptions[opt]}</span>
                       </label>
                     ))}
+                    <label className="choice choice--check" data-checked={otherOpen || undefined}>
+                      <input
+                        className="choice__input"
+                        type="checkbox"
+                        name="dietaryOtherOn"
+                        checked={otherOpen}
+                        aria-controls={id("dietaryOther")}
+                        aria-expanded={otherOpen}
+                        onChange={(e) => {
+                          setOtherTicked(e.target.checked);
+                          if (e.target.checked) requestAnimationFrame(() => document.getElementById(id("dietaryOther"))?.focus());
+                          else update("dietaryOther", "");
+                        }}
+                      />
+                      <span className="choice__mark" aria-hidden="true" />
+                      <span className="choice__text">{t.dietaryOtherOption}</span>
+                    </label>
                   </div>
                 </fieldset>
+                {otherOpen && (
+                <div className="form__reveal">
                 <TextField
                   id={id("dietaryOther")}
                   label={t.dietaryOther}
-                  optional={t.optional}
                   hint={t.dietaryOtherHint}
                   value={values.dietaryOther}
                   error={errorFor("dietaryOther") && message("dietaryOther", errorFor("dietaryOther")!)}
@@ -549,6 +571,8 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
                   counter={fill(t.counter, { n: [...values.dietaryOther].length, max: LIMITS.dietaryOther })}
                   counterOver={[...values.dietaryOther].length > LIMITS.dietaryOther}
                 />
+                </div>
+                )}
               </div>
             )}
 
