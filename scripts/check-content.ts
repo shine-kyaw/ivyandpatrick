@@ -6,7 +6,7 @@
 import { wedding } from "../src/content/wedding.ts";
 
 const missing: [string, boolean][] = [];
-if (!wedding.venue.address) missing.push(["Venue full address (EN + Burmese)", true]);
+if (!wedding.venue.address) missing.push(["Venue full address (left out on purpose)", false]);
 if (!wedding.venue.mapUrl) missing.push(["Google Maps link for the venue", true]);
 if (!wedding.rsvpDeadline) missing.push(["RSVP deadline date", true]);
 if (!wedding.contact) missing.push(["Contact email (and optionally a name / phone)", true]);

@@ -38,7 +38,7 @@ type Saved = { id: string; token: string; values: RsvpInput };
 type StepKey = "you" | "party" | "last";
 const STEP_FIELDS: Record<StepKey, Field[]> = {
   you: ["name", "attending"],
-  party: ["plusOne", "plusOneName", "dietary", "dietaryOther"],
+  party: ["plusOne", "plusOneName", "plusOneEmail", "dietary", "dietaryOther"],
   last: ["message", "email", "sendReceipt"],
 };
 const stepsFor = (v: RsvpInput): StepKey[] => (v.attending === "no" ? ["you", "last"] : ["you", "party", "last"]);
@@ -57,6 +57,7 @@ function known(v: RsvpInput): RsvpInput {
 const MAX: Partial<Record<Field, number>> = {
   name: LIMITS.name.max,
   plusOneName: LIMITS.name.max,
+  plusOneEmail: LIMITS.email,
   email: LIMITS.email,
   dietaryOther: LIMITS.dietaryOther,
   message: LIMITS.message,
@@ -225,6 +226,7 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
         ...values,
         name: values.name.trim(),
         plusOneName: values.plusOneName.trim(),
+        plusOneEmail: values.plusOneEmail.trim(),
         email: values.email.trim(),
       }),
     );
@@ -513,6 +515,21 @@ export default function RsvpForm({ lang, content }: { lang: Lang; content: SiteC
                       maxLength={LIMITS.name.max + 20}
                       required
                     />
+                    <TextField
+                      id={id("plusOneEmail")}
+                      label={t.plusOneEmail}
+                      optional={t.optional}
+                      hint={t.plusOneEmailHint}
+                      value={values.plusOneEmail}
+                      error={errorFor("plusOneEmail") && message("plusOneEmail", errorFor("plusOneEmail")!)}
+                      onChange={(v) => update("plusOneEmail", v)}
+                      onBlur={() => reveal("plusOneEmail")}
+                      type="email"
+                      inputMode="email"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      maxLength={LIMITS.email}
+                    />
                   </div>
                 )}
                 <fieldset className="field field--group" data-field="dietary" aria-describedby={id("dietary-hint")}>
@@ -689,6 +706,7 @@ function labelFor(f: Field, t: T): string {
     attending: t.attending,
     plusOne: t.plusOne,
     plusOneName: t.plusOneName,
+    plusOneEmail: t.plusOneEmail,
     email: t.email,
     sendReceipt: t.receipt,
     dietary: t.dietary,
@@ -729,6 +747,10 @@ function SavedReply({
       </h3>
       <p className="saved__line">{line}</p>
       {copySentTo && <p className="saved__copy">{fill(t.savedCopy, { email: copySentTo })}</p>}
+      {yes && saved.plusOne === "yes" && saved.plusOneEmail && (
+        <p className="saved__copy">{fill(t.savedGuestCopy, { guest: saved.plusOneName, email: saved.plusOneEmail })}</p>
+      )}
+      {(copySentTo || (yes && saved.plusOneEmail)) && <p className="saved__copy">{t.savedSpam}</p>}
       <dl className="done__summary">
         <div>
           <dt>{t.summaryName}</dt>

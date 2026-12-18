@@ -25,9 +25,19 @@ export type RsvpRow = {
   submission_id: string;
   edit_hash: string;
   device: "mobile" | "desktop";
+  /** Last column, added Dec 2026; an older Apps Script simply ignores it. */
+  plus_one_email: string;
 };
 
-export type Receipt = { to: string; lang: Lang; editUrl: string; summary: { label: string; value: string }[] } | null;
+export type Receipt = {
+  /** The guest's own copy; empty when they didn't ask for one. */
+  to: string;
+  lang: Lang;
+  editUrl: string;
+  summary: { label: string; value: string }[];
+  /** The plus-one's confirmation (no edit link), when they gave an email. */
+  guest?: { to: string; name: string; host: string };
+} | null;
 
 export const newEditToken = () => randomBytes(18).toString("base64url");
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -62,6 +72,7 @@ export function toRow(
     submission_id: meta.id ?? randomUUID(),
     edit_hash: meta.editHash,
     device: /Mobi|Android|iPhone|iPad/i.test(meta.userAgent) ? "mobile" : "desktop",
+    plus_one_email: s(v.plusOneEmail),
   };
 }
 
@@ -75,6 +86,7 @@ export function fromRow(r: Record<string, unknown>): RsvpInput {
     attending: pick(r.attending, ["yes", "no"] as const, ""),
     plusOne: pick(r.plus_one, ["yes", "no"] as const, ""),
     plusOneName: unsheet(r.plus_one_name),
+    plusOneEmail: unsheet(r.plus_one_email),
     email: unsheet(r.email),
     dietary: unsheet(r.dietary)
       .split(",")

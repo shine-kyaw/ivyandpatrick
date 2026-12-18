@@ -104,6 +104,8 @@ const en = {
     plusOneYes: "Yes, one guest",
     plusOneNo: "No, just me",
     plusOneName: "Your guest’s full name",
+    plusOneEmail: "Your guest’s email",
+    plusOneEmailHint: "We’ll send them their own confirmation.",
     email: "Email",
     dietary: "Dietary requirements",
     dietaryHint: "For you and your guest. Tick any that apply.",
@@ -167,6 +169,8 @@ const en = {
     savedYesGuest: "We can't wait to celebrate with you and {guest}.",
     savedNo: "We'll miss you, and we're grateful you let us know.",
     savedCopy: "A copy is on its way to {email}.",
+    savedGuestCopy: "{guest} will get their own confirmation at {email}.",
+    savedSpam: "Can’t see it? Check your spam or promotions folder.",
     savedNote: "Your reply is saved on this device. You can change it any time.",
     change: "Change my response",
     replyForOther: "Reply for someone else",
@@ -192,7 +196,7 @@ const en = {
       },
       {
         q: "Where is the ceremony?",
-        a: "In the Lotte Ballroom at LOTTE HOTEL YANGON, Hlaing Township, Yangon. There is a map link in the ceremony details above.",
+        a: "In the Crystal Ballroom at LOTTE HOTEL YANGON. There is a map link in the ceremony details above.",
       },
       {
         q: "Can I change my reply?",

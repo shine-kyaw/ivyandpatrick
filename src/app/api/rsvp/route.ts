@@ -27,7 +27,9 @@ function siteOrigin(request: Request) {
 
 /** The email copy: what the guest answered, in their language, plus a private edit link. */
 function buildReceipt(v: RsvpInput, lang: Lang, editUrl: string): Receipt {
-  if (!v.sendReceipt || !v.email) return null;
+  const own = v.sendReceipt && v.email ? v.email : "";
+  const guestTo = v.attending === "yes" && v.plusOne === "yes" ? v.plusOneEmail : "";
+  if (!own && !guestTo) return null;
   const t = (lang === "my" ? my : en).rsvp;
   const yes = v.attending === "yes";
   const diet = [...v.dietary.map((d) => t.dietaryOptions[d]), v.dietaryOther].filter(Boolean).join(", ");
@@ -38,7 +40,7 @@ function buildReceipt(v: RsvpInput, lang: Lang, editUrl: string): Receipt {
     ...(yes ? [{ label: t.summaryDietary, value: diet || t.summaryNone }] : []),
     ...(v.message ? [{ label: t.message, value: v.message }] : []),
   ];
-  return { to: v.email, lang, editUrl, summary };
+  return { to: own, lang, editUrl, summary, ...(guestTo ? { guest: { to: guestTo, name: v.plusOneName, host: v.name } } : {}) };
 }
 
 export async function POST(request: Request) {

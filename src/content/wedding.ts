@@ -45,13 +45,10 @@ export const wedding: Wedding = {
   date: "2027-03-02",
   ceremony: { start: "11:00", end: "13:30" },
   venue: {
-    name: "Lotte Ballroom",
+    name: "Crystal Ballroom",
     hotel: "LOTTE HOTEL YANGON",
-    address: {
-      en: "No. 82, Sin Phyu Shin Avenue, Pyay Road, 6½ Mile, Ward 11, Hlaing Township, Yangon, Myanmar",
-      // Draft Burmese rendering — for the native reviewer.
-      my: "အမှတ် ၈၂၊ ဆင်ဖြူရှင်လမ်း၊ ပြည်လမ်း၊ ၆ မိုင်ခွဲ၊ (၁၁) ရပ်ကွက်၊ လှိုင်မြို့နယ်၊ ရန်ကုန်မြို့",
-    },
+    // The couple asked for no street address on the site (2026-12-18); the map link covers it.
+    address: null,
     // The hotel's Google Maps place (CID), which opens in each guest's own language.
     mapUrl: "https://www.google.com/maps?cid=2080895687428039804",
   },
@@ -66,8 +63,8 @@ export const wedding: Wedding = {
 export const couple = {
   groom: {
     name: "Patrick",
-    // Full name, confirmed by Aster 2026-12-14; shown as "Paing Thar Htoo @ Patrick".
-    fullName: "Paing Thar Htoo",
+    // Full name, confirmed by Aster 2026-12-14; shown as "Paing Tha Htoo @ Patrick" (spelling corrected 2026-12-18).
+    fullName: "Paing Tha Htoo",
     nameMy: "ပိုင်သာထူး",
     parentsMy: "ဒေါ်ရီရီသာ",
     credentials: [
@@ -77,7 +74,7 @@ export const couple = {
   },
   bride: {
     name: "Ivy",
-    fullName: "Su Myat Linn",
+    fullName: "Su Myat Lin",
     nameMy: "စုမြတ်လင်း",
     parentsMy: "ဦးဖေဝင်း + ဒေါ်လင်းလင်းမြင့်",
     credentials: [

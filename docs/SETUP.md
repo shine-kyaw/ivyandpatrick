@@ -90,7 +90,7 @@ Commit and push. Every guest is then signed out and needs the new password.
 All facts live in `src/content/wedding.ts`; `npm run check:content` lists
 anything missing. As of 2026-09-27 everything essential is filled:
 
-- Venue: Lotte Ballroom, LOTTE HOTEL YANGON (address and Google Maps place
+- Venue: Crystal Ballroom, LOTTE HOTEL YANGON (no street address shown; Google Maps place
   from the hotel's own location page)
 - Date: Tuesday 2 March 2027 (moved from the 28 March printed on the card)
 - RSVP deadline: none

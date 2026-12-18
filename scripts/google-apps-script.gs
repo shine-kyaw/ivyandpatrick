@@ -34,6 +34,7 @@ const HEADERS = [
   "submission_id",
   "edit_hash",
   "device",
+  "plus_one_email",
 ];
 
 function doPost(e) {
@@ -105,7 +106,15 @@ function findRow(sheet, id, editHash) {
 
 /** The guest's copy: what they answered and a private link to change it. */
 function sendReceipt(r, isUpdate) {
-  if (!r || !r.to) return;
+  if (!r) return;
+  if (r.guest && r.guest.to) {
+    try {
+      sendGuestNote(r);
+    } catch (err) {
+      console.error("guest note failed: " + err);
+    }
+  }
+  if (!r.to) return;
   const my = r.lang === "my";
   const subject = my
     ? "ပိုင်သာထူး နှင့် စုမြတ်လင်း — သင့်ပြန်ကြားစာ"
@@ -136,6 +145,24 @@ function sendReceipt(r, isUpdate) {
   MailApp.sendEmail({ to: r.to, subject, body: plain, htmlBody: html, name: FROM_NAME });
 }
 
+/** The plus-one's own confirmation. No edit link: only the guest who replied can change it. */
+function sendGuestNote(r) {
+  const my = r.lang === "my";
+  const g = r.guest;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const subject = my ? "ပိုင်သာထူး နှင့် စုမြတ်လင်း — မင်္ဂလာပွဲ ဖိတ်ကြားချက် အတည်ပြုစာ" : "You're coming — Patrick & Ivy, 2 March 2027";
+  const lines = my
+    ? [g.name + " ရှင့်/ခင်ဗျာ၊", g.host + " က သင့်ကို ၎င်း၏ ဧည့်သည်အဖြစ် စာရင်းသွင်းထားပါသည်။", "၂၀၂၇ ခုနှစ် မတ်လ ၂ ရက်၊ နံနက် ၁၁:၀၀ မှ ၁၃:၃၀ အထိ၊ LOTTE HOTEL YANGON ၏ Crystal Ballroom တွင် တွေ့ဆုံကြပါစို့။", "အချက်အလက် ပြောင်းလဲရန် " + g.host + " ကို ဆက်သွယ်ပါ။"]
+    : ["Dear " + g.name + ",", g.host + " has replied for you as their guest.", "We look forward to seeing you on Tuesday 2 March 2027, 11:00 to 13:30, in the Crystal Ballroom at LOTTE HOTEL YANGON.", "If anything changes, please ask " + g.host + " to update their reply."];
+  const html =
+    `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:28px;background:#fbfaf5;border:1px solid #e3d2ae">` +
+    `<p style="text-align:center;font-size:26px;font-style:italic;color:#4a4033;margin:0">Patrick &amp; Ivy</p>` +
+    `<p style="text-align:center;font-size:12px;letter-spacing:3px;color:#7d6134;margin:6px 0 22px">02 · 03 · 2027 · LOTTE HOTEL YANGON</p>` +
+    lines.map((l) => `<p style="color:#4a4033">${esc(l)}</p>`).join("") +
+    `</div>`;
+  MailApp.sendEmail({ to: g.to, subject, body: lines.join("\n\n"), htmlBody: html, name: FROM_NAME });
+}
+
 /** Adds "RSVP → Refresh summary" to the sheet menu, for after manual edits. */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu("RSVP").addItem("Refresh summary", "refreshSummary").addToUi();
@@ -158,6 +185,10 @@ function responsesSheet(ss) {
     sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
     // The edit hash is only for matching; keep it out of the way.
     sheet.hideColumns(HEADERS.indexOf("edit_hash") + 1);
+  } else if (sheet.getLastColumn() < HEADERS.length) {
+    // A sheet made by an older version of this script: add the new column titles.
+    const have = sheet.getLastColumn();
+    sheet.getRange(1, have + 1, 1, HEADERS.length - have).setValues([HEADERS.slice(have)]).setFontWeight("bold");
   }
   return sheet;
 }

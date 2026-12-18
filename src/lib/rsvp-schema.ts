@@ -21,6 +21,8 @@ export type RsvpInput = {
   attending: "" | "yes" | "no";
   plusOne: "" | "yes" | "no";
   plusOneName: string;
+  /** Optional: the plus-one gets their own confirmation email. */
+  plusOneEmail: string;
   email: string;
   /** Guest asked for an email copy of their reply (needs an email address). */
   sendReceipt: boolean;
@@ -38,6 +40,7 @@ export const EMPTY_RSVP: RsvpInput = {
   attending: "",
   plusOne: "",
   plusOneName: "",
+  plusOneEmail: "",
   email: "",
   sendReceipt: false,
   dietary: [],
@@ -51,6 +54,7 @@ export const FIELD_ORDER: Field[] = [
   "attending",
   "plusOne",
   "plusOneName",
+  "plusOneEmail",
   "email",
   "sendReceipt",
   "dietary",
@@ -86,6 +90,7 @@ export function isVisible(field: Field, v: RsvpInput): boolean {
     case "dietaryOther":
       return v.attending === "yes";
     case "plusOneName":
+    case "plusOneEmail":
       return v.attending === "yes" && v.plusOne === "yes";
     default:
       return true;
@@ -97,6 +102,7 @@ export function prune(v: RsvpInput): RsvpInput {
   const out = { ...v };
   if (!isVisible("plusOne", v)) out.plusOne = "";
   if (!isVisible("plusOneName", v)) out.plusOneName = "";
+  if (!isVisible("plusOneEmail", v)) out.plusOneEmail = "";
   if (!isVisible("dietary", v)) out.dietary = [];
   if (!isVisible("dietaryOther", v)) out.dietaryOther = "";
   return out;
@@ -121,6 +127,10 @@ export function validateField(field: Field, v: RsvpInput): ErrorCode | undefined
       if (!v.email) return v.sendReceipt ? "required" : undefined;
       if (v.email.length > LIMITS.email) return "tooLong";
       return EMAIL.test(v.email) ? undefined : "email";
+    case "plusOneEmail":
+      if (!v.plusOneEmail) return undefined;
+      if (v.plusOneEmail.length > LIMITS.email) return "tooLong";
+      return EMAIL.test(v.plusOneEmail) ? undefined : "email";
     case "dietary":
       return v.dietary.every((d) => (DIETARY_OPTIONS as readonly string[]).includes(d)) ? undefined : "choose";
     case "dietaryOther":
@@ -162,6 +172,7 @@ export function parse(body: unknown): RsvpInput | null {
     attending: pick(b.attending, ["yes", "no"] as const),
     plusOne: pick(b.plusOne, ["yes", "no"] as const),
     plusOneName: clean(b.plusOneName),
+    plusOneEmail: clean(b.plusOneEmail).toLowerCase(),
     email: clean(b.email).toLowerCase(),
     sendReceipt: b.sendReceipt === true,
     dietary: [...new Set(dietary)],

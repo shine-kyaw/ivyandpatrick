@@ -68,3 +68,11 @@ test("the API accepts elapsedMs and rejects the old startedAt field", () => {
   assert.ok(parse({ ...base, elapsedMs: 5000 }));
   assert.equal(parse({ ...base, startedAt: 1 }), null);
 });
+
+test("the plus-one's email is optional, checked when given, and dropped without a plus-one", () => {
+  const v = { ...base, attending: "yes" as const, plusOne: "yes" as const, plusOneName: "Su Su" };
+  assert.deepEqual(validate(v), {});
+  assert.equal(validate({ ...v, plusOneEmail: "not-an-email" }).plusOneEmail, "email");
+  assert.deepEqual(validate({ ...v, plusOneEmail: "susu@example.com" }), {});
+  assert.equal(prune({ ...v, plusOne: "no", plusOneEmail: "susu@example.com" }).plusOneEmail, "");
+});
