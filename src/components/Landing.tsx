@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { Lang, SiteContent } from "./types";
 
 type Props = { lang: Lang; content: SiteContent };
@@ -47,6 +47,16 @@ function Countdown({ lang, content }: Props) {
   );
 }
 
+/** Text that may wrap only between phrases. */
+function Phrases({ of }: { of: readonly string[] }) {
+  return of.map((p) => (
+    <Fragment key={p}>
+      <span className="phrase">{p.trimEnd()}</span>
+      {p.endsWith(" ") ? " " : <wbr />}
+    </Fragment>
+  ));
+}
+
 /** The Burmese front page: the printed card's own wording and order, line for line (some lines are English on the card too). */
 function CardBurmese({ content }: { content: SiteContent }) {
   const { couple, wedding, cardText } = content;
@@ -76,7 +86,7 @@ function CardBurmese({ content }: { content: SiteContent }) {
           ))}
         </span>
       </h1>
-      <p className="mycard__text" data-rise-hero>{cardText.body}</p>
+      <p className="mycard__text" data-rise-hero><Phrases of={cardText.bodyPhrases} /></p>
       <dl className="mycard__facts" data-rise-hero>
         {facts.map((f) => (
           <div key={f.label}>
@@ -89,8 +99,8 @@ function CardBurmese({ content }: { content: SiteContent }) {
           </div>
         ))}
       </dl>
-      <p className="mycard__text" lang="en" data-rise-hero>{cardText.dress}</p>
-      {!wedding.gifts && <p className="mycard__text mycard__text--gifts" data-rise-hero>{cardText.gifts}</p>}
+      <p className="mycard__dress" lang="en" data-rise-hero>{cardText.dress}</p>
+      {!wedding.gifts && <p className="mycard__text mycard__text--gifts" data-rise-hero><Phrases of={cardText.giftPhrases} /></p>}
     </div>
   );
 }
@@ -115,8 +125,9 @@ export default function Landing({ lang, content }: Props) {
   return (
     <section id="home" className="hero landing" aria-labelledby="hero-title">
       <div className="invite">
-        <img className="invite__top" src="/art/frame-top.webp" width={1000} height={717} alt="" fetchPriority="high" decoding="async" />
+        <img className="invite__top" src="/art/frame-top-2.webp" width={1000} height={717} alt="" fetchPriority="high" decoding="async" />
         <div className="invite__body">
+          <img className="invite__rail" src="/art/frame-rail.webp" width={1000} height={40} alt="" />
           <img className="landing__monogram" src="/art/monogram.svg" width={80} height={85} alt="" decoding="async" />
           {lang === "my" ? <CardBurmese content={content} /> : (
           <>
@@ -186,7 +197,7 @@ export default function Landing({ lang, content }: Props) {
             </div>
           </div>
         </div>
-        <img className="invite__bottom" src="/art/frame-bottom.webp" width={1000} height={824} alt="" decoding="async" />
+        <img className="invite__bottom" src="/art/frame-bottom-2.webp" width={1000} height={824} alt="" decoding="async" />
       </div>
       <div className="landing__countdown" data-rise>
         <Countdown lang={lang} content={content} />

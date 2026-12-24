@@ -675,37 +675,15 @@ a {
 
 /* The card's four gold rails, continued in CSS between the two artwork pieces.
    Positions are measured from the artwork, as a share of its width. */
-.invite__body::before {
-  content: "";
+.invite__rail {
   position: absolute;
   z-index: -1;
   left: 0;
-  right: 0;
   top: calc(var(--lift-top) - 1px);
-  bottom: calc(var(--lift-bottom) - 1px);
+  width: 100%;
+  max-width: none;
+  height: calc(100% - var(--lift-top) - var(--lift-bottom) + 2px);
   pointer-events: none;
-  background-image: linear-gradient(
-    90deg,
-    transparent 7.65%,
-    var(--card) 7.65% 10.20%,
-    var(--card-gold) 10.20% 10.56%,
-    var(--card) 10.56% 11.16%,
-    var(--card-gold) 11.16% 11.51%,
-    var(--card) 11.51% 14.18%,
-    var(--card-gold) 14.18% 14.54%,
-    var(--card) 14.54% 15.13%,
-    var(--card-gold) 15.13% 15.49%,
-    var(--card) 15.49% 84.51%,
-    var(--card-gold) 84.51% 84.86%,
-    var(--card) 84.86% 85.46%,
-    var(--card-gold) 85.46% 85.82%,
-    var(--card) 85.82% 88.49%,
-    var(--card-gold) 88.49% 88.85%,
-    var(--card) 88.85% 89.44%,
-    var(--card-gold) 89.44% 89.81%,
-    var(--card) 89.81% 92.35%,
-    transparent 92.35%
-  );
 }
 
 .invite__divider {
@@ -2401,7 +2379,7 @@ textarea.field__input {
   grid-template-columns: repeat(4, 1fr);
   width: min(calc(100% - 24px), 440px);
   padding: 5px;
-  background: rgba(74, 64, 51, 0.94);
+  background: #4a4033;
   border: 1px solid rgba(208, 182, 131, 0.35);
   border-radius: 999px;
   box-shadow: 0 14px 34px -12px rgba(52, 42, 28, 0.45);
@@ -2645,73 +2623,6 @@ textarea.field__input {
   margin: 0 auto 18px;
 }
 
-.mycard {
-  width: 100%;
-  font-family: var(--f-my);
-  color: #6d5835;
-}
-.mycard__title {
-  font-weight: 700;
-  font-size: clamp(15.5px, 4.1vw, 24px);
-}
-.mycard__names {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: 18px;
-  font-weight: 400;
-  outline: none;
-}
-.mycard__line,
-.mycard__and {
-  font-size: clamp(12.5px, 3.35vw, 18px);
-  text-wrap: balance;
-}
-.mycard__name {
-  font-weight: 700;
-  font-size: clamp(23px, 6.2vw, 34px);
-  line-height: 1.75;
-}
-.mycard__and {
-  margin-block: 8px;
-}
-.mycard__text {
-  max-width: 480px;
-  margin: 22px auto 0;
-  font-size: clamp(14px, 3.7vw, 17px);
-  text-wrap: balance;
-}
-.mycard__facts {
-  display: grid;
-  gap: 10px;
-  margin: 24px auto 0;
-  font-size: clamp(14px, 3.7vw, 17px);
-}
-.mycard__facts dt {
-  font-weight: 600;
-}
-.mycard__facts dd {
-  margin: 0;
-}
-.mycard__facts dd span {
-  display: block;
-}
-/* Wide enough for the card's own two columns: label + value. */
-@media (min-width: 640px) {
-  .mycard__facts {
-    width: fit-content;
-  }
-  .mycard__facts div {
-    display: grid;
-    grid-template-columns: 9.5em 1fr;
-    column-gap: 14px;
-    text-align: left;
-  }
-  .mycard__facts dt {
-    text-align: right;
-  }
-}
-
 .footer__credit {
   margin-top: 22px;
   font-size: 11px;
@@ -2764,24 +2675,96 @@ textarea.field__input {
   font-style: normal;
 }
 
-/* The card sets its English lines in a Latin serif. */
-.mycard__job {
-  font-family: var(--f-body);
-  font-size: clamp(14.5px, 3.9vw, 19px);
-  line-height: 1.4;
+/* The Burmese card: one text column, clear of the artwork, on an even rhythm. */
+.mycard {
+  --gap: clamp(26px, 6.6vw, 38px);
+  width: 100%;
+  font-family: var(--f-my);
+  font-size: clamp(13.5px, 3.5vw, 17px);
+  color: #6d5835;
 }
-.mycard__job span {
+.mycard :lang(en) {
+  font-family: var(--f-body);
+  font-size: 1.06em;
+  line-height: 1.45;
+}
+.mycard__title {
+  font-weight: 700;
+  font-size: clamp(11.5px, 3.75vw, 23px);
+  white-space: nowrap;
+}
+.mycard__names {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: var(--gap);
+  font-size: inherit;
+  font-weight: 400;
+  outline: none;
+}
+.mycard__name {
+  margin-block: 4px 2px;
+  font-weight: 700;
+  font-size: clamp(22px, 5.9vw, 32px);
+  line-height: 1.9;
+}
+.mycard__job span,
+.mycard__facts dd span {
   display: block;
 }
-.mycard__text:lang(en) {
-  font-family: var(--f-body);
-  font-size: clamp(15px, 4vw, 19px);
-}
-.mycard__facts span:lang(en) {
-  font-family: var(--f-body);
-  font-size: 1.1em;
-  line-height: 1.5;
-}
 .mycard__and {
-  margin-top: 16px;
+  margin-block: calc(var(--gap) * 0.7);
+}
+.mycard__text,
+.mycard__dress {
+  max-width: 500px;
+  margin: var(--gap) auto 0;
+}
+.mycard__text {
+  text-wrap: balance;
+}
+.phrase {
+  display: inline-block;
+}
+.mycard__facts {
+  display: grid;
+  gap: 14px;
+  margin: var(--gap) auto 0;
+}
+.mycard__facts dt {
+  font-weight: 600;
+}
+.mycard__facts dd {
+  margin: 0;
+}
+@media (min-width: 640px) {
+  .mycard__facts {
+    width: fit-content;
+    gap: 6px;
+  }
+  .mycard__facts div {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 16px;
+    text-align: left;
+  }
+  .mycard__facts dt {
+    width: 7.2em;
+    text-align: right;
+  }
+}
+
+/* Keep the language switch above the card, not on top of its artwork. */
+@media (max-width: 767px) {
+  .hero {
+    padding-top: calc(66px + env(safe-area-inset-top));
+  }
+}
+
+/* On small screens the vines have no empty margin to grow in, so they stay out of the way. */
+@media (max-width: 1023px) {
+  .rsvp .sprig,
+  .couple .sprig {
+    display: none;
+  }
 }
