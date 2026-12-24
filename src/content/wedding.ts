@@ -32,6 +32,8 @@ export type Wedding = {
   };
   /** e.g. "Myanmar time (MMT)". Shown beside the time once known. */
   timezoneLabel: { en: string; my: string } | null;
+  /** Travel agent for guests flying in, from the couple's travel guide. */
+  travel: { company: string; person: string; phone: string; whatsapp: string; email: string };
   /** Offset of the venue's local time from UTC, for the calendar file. */
   utcOffset: string | null;
   /** ISO date; replies after this day are flagged as late (the form stays open). */
@@ -52,7 +54,15 @@ export const wedding: Wedding = {
     // The hotel's Google Maps place (CID), which opens in each guest's own language.
     mapUrl: "https://www.google.com/maps?cid=2080895687428039804",
   },
-  timezoneLabel: { en: "Myanmar time", my: "မြန်မာစံတော်ချိန်" },
+  // Left out at the couple's request (2026-12-24).
+  timezoneLabel: null,
+  travel: {
+    company: "Flymya Travel",
+    person: "Mr. Htut Paing Soe",
+    phone: "+959 263097152",
+    whatsapp: "+959 797988882",
+    email: "partners@flymya.co",
+  },
   utcOffset: "+06:30",
   rsvpDeadline: null,
   contact: { email: "patrickivy.rsvp@gmail.com" },

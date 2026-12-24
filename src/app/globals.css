@@ -1971,8 +1971,9 @@ textarea.field__input {
 .landing__date-side {
   padding: 6px 0;
   border-block: 1px solid var(--rail);
-  font-size: 13px;
-  letter-spacing: 0.24em;
+  font-size: clamp(19px, 5.2vw, 23px);
+  line-height: 1.4;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-soft);
 }
@@ -2512,18 +2513,8 @@ textarea.field__input {
 }
 
 .couple__photo {
-  margin-top: 84px;
-}
-
-/* The palace roof sits on the apex of the photo's arch. */
-.couple__crown {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  top: -62px;
-  width: 84px;
-  height: auto;
-  transform: translateX(-50%);
+  width: min(82vw, 420px);
+  margin-top: 40px;
 }
 
 .couple__photo img {
@@ -2726,4 +2717,49 @@ textarea.field__input {
   font-size: 11px;
   letter-spacing: 0.04em;
   color: var(--ink-soft);
+}
+
+/* The studio portrait has its own carved arch, so its frame stays square. */
+.couple__photo img {
+  aspect-ratio: 4 / 5;
+  border-radius: 4px;
+}
+
+.travel {
+  margin: 14px 0;
+  padding: 18px 16px;
+  border: 1px solid var(--blush-200);
+  border-radius: 6px;
+  background: var(--blush-50);
+  text-align: center;
+  color: var(--ink);
+}
+.travel__company {
+  font-family: var(--f-display);
+  font-size: 25px;
+  line-height: 1.3;
+}
+.travel dl {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.travel dt {
+  font-size: 14px;
+  color: var(--gold-ink);
+}
+.travel dd {
+  margin: 0;
+}
+.travel a {
+  display: inline-block;
+  padding-block: 4px;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.travel__note {
+  font-style: italic;
+}
+:lang(my) .travel__note {
+  font-style: normal;
 }

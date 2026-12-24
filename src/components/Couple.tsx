@@ -1,4 +1,4 @@
-import { AcheikBand, KanoteRule, Pyatthat, Sprig } from "./Ornament";
+import { AcheikBand, KanoteRule, Sprig } from "./Ornament";
 import type { Lang, SiteContent } from "./types";
 
 type Props = { lang: Lang; content: SiteContent };
@@ -66,8 +66,7 @@ export default function Couple({ lang, content }: Props) {
       </header>
 
       <figure className="couple__photo" data-rise>
-        <Pyatthat className="couple__crown" />
-        <img src="/photos/couple.webp" width={900} height={1349} alt={t.couple.photoAlt} loading="lazy" decoding="async" />
+        <img src="/photos/couple-2.webp" width={1080} height={1350} alt={t.couple.photoAlt} loading="lazy" decoding="async" />
       </figure>
 
       <p className="couple__card-title" lang="my" data-rise>

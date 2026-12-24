@@ -10,6 +10,7 @@ function telHref(phone: string) {
 
 export function Faq({ lang, content }: Props) {
   const f = content.dicts[lang].faq;
+  const { travel } = content.wedding;
   return (
     <section id="faq" className="faq" aria-labelledby="faq-title">
       <header className="section-head" data-rise>
@@ -28,6 +29,34 @@ export function Faq({ lang, content }: Props) {
             <p className="faq__a">{item.a}</p>
           </details>
         ))}
+        <details className="faq__item" data-rise>
+          <summary className="faq__q">
+            <span>{f.travel.q}</span>
+            <span className="faq__icon" aria-hidden="true" />
+          </summary>
+          <div className="faq__a">
+            <p>{f.travel.a}</p>
+            <div className="travel">
+              <p className="travel__company" lang="en">{travel.company}</p>
+              <p lang="en">{travel.person}</p>
+              <dl>
+                <div>
+                  <dt>{f.travel.phone}</dt>
+                  <dd><a href={telHref(travel.phone)}>{travel.phone}</a></dd>
+                </div>
+                <div>
+                  <dt>{f.travel.whatsapp}</dt>
+                  <dd><a href={`https://wa.me/${travel.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer">{travel.whatsapp}</a></dd>
+                </div>
+                <div>
+                  <dt>{f.travel.email}</dt>
+                  <dd><a href={`mailto:${travel.email}`}>{travel.email}</a></dd>
+                </div>
+              </dl>
+            </div>
+            <p className="travel__note">{f.travel.note}</p>
+          </div>
+        </details>
       </div>
     </section>
   );

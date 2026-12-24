@@ -135,7 +135,6 @@ export default function Landing({ lang, content }: Props) {
               <dt>{t.hero.timeLabel}</dt>
               <dd>
                 {t.date.time}
-                {wedding.timezoneLabel && <span className="landing__tz">{wedding.timezoneLabel[lang]}</span>}
               </dd>
             </div>
             <div>

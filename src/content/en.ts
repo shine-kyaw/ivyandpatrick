@@ -203,6 +203,14 @@ const en = {
         a: "Of course. Your reply is saved on the device you used: open the site and tap “Change my response”. If you asked for an email copy, its link lets you change it from any device.",
       },
     ],
+    travel: {
+      q: "Who can I contact regarding travel assistance to Myanmar?",
+      a: "For visa applications, flights, hotel bookings, airport transfers and city tours, please contact:",
+      phone: "Call or Viber",
+      whatsapp: "WhatsApp",
+      email: "Email",
+      note: "Please mention Patrick & Ivy’s Wedding when contacting Flymya.",
+    },
   },
   contact: {
     heading: "Questions about the day?",
