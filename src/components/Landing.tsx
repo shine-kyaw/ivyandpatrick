@@ -47,7 +47,7 @@ function Countdown({ lang, content }: Props) {
   );
 }
 
-/** The Burmese front page: the printed card's own wording and order, with nothing in English. */
+/** The Burmese front page: the printed card's own wording and order, line for line (some lines are English on the card too). */
 function CardBurmese({ content }: { content: SiteContent }) {
   const { couple, wedding, cardText } = content;
   const h = content.dicts.my.hero;
@@ -55,7 +55,6 @@ function CardBurmese({ content }: { content: SiteContent }) {
     { label: h.dateLabel, lines: [cardText.dateMyanmar, cardText.date] },
     { label: h.timeLabel, lines: [cardText.time] },
     { label: h.venueLabel, lines: [cardText.venue, cardText.city] },
-    { label: h.dressLabel, lines: [h.dress] },
   ];
   return (
     <div className="mycard" lang="my">
@@ -63,9 +62,19 @@ function CardBurmese({ content }: { content: SiteContent }) {
       <h1 id="hero-title" className="mycard__names" tabIndex={-1} data-rise-hero>
         <span className="mycard__line">{h.sonOf.replace("{parents}", couple.groom.parentsMy)}</span>
         <span className="mycard__name">{couple.groom.cardNameMy}</span>
+        <span className="mycard__job" lang="en">
+          {cardText.groomTitle.map((l) => (
+            <span key={l}>{l}</span>
+          ))}
+        </span>
         <span className="mycard__and">{h.and}</span>
         <span className="mycard__line">{h.daughterOf.replace("{parents}", couple.bride.parentsMy)}</span>
         <span className="mycard__name">{couple.bride.cardNameMy}</span>
+        <span className="mycard__job" lang="en">
+          {cardText.brideTitle.map((l) => (
+            <span key={l}>{l}</span>
+          ))}
+        </span>
       </h1>
       <p className="mycard__text" data-rise-hero>{cardText.body}</p>
       <dl className="mycard__facts" data-rise-hero>
@@ -74,12 +83,13 @@ function CardBurmese({ content }: { content: SiteContent }) {
             <dt>{f.label}</dt>
             <dd>
               {f.lines.map((l) => (
-                <span key={l}>{l}</span>
+                <span key={l} lang={/^[A-Z]/.test(l) ? "en" : undefined}>{l}</span>
               ))}
             </dd>
           </div>
         ))}
       </dl>
+      <p className="mycard__text" lang="en" data-rise-hero>{cardText.dress}</p>
       {!wedding.gifts && <p className="mycard__text mycard__text--gifts" data-rise-hero>{cardText.gifts}</p>}
     </div>
   );

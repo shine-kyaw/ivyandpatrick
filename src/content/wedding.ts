@@ -105,9 +105,12 @@ export const cardText = {
   dateMyanmar: "၁၃၈၈ ခုနှစ်၊ တပေါင်းလဆန်း ၉ ရက်",
   date: "၀၂-၀၃-၂၀၂၇ (အင်္ဂါနေ့)",
   gifts: "ဂုဏ်သရေရှိ လူကြီးမင်းများကိုယ်တိုင်တက်ရောက်ချီးမြှင့်ခြင်းသည် အကောင်းဆုံးသော မင်္ဂလာလက်ဆောင်မွန်ဖြစ်ပါသဖြင့် မင်္ဂလာလက်ဆောင်ပေးခြင်းသီးခံပေးပါရန် မေတ္တရပ်ခံအပ်ပါသည်။",
-  /** Not on the card, which prints the venue in English: a Burmese rendering for the native reviewer. */
-  venue: "လော့တေးဟိုတယ် ခရစ္စတယ်ခန်းမ",
-  city: "ရန်ကုန်မြို့",
+  // The card prints these lines in English; the couple want its wording exactly (2026-12-24).
+  venue: "Lotte Hotel Crystal Ballroom",
+  city: "Yangon, Myanmar",
+  dress: "Dress Code - Myanmar Traditional",
+  groomTitle: ["Director and CEO of", "Wynn and Htoo Group Company Limited"],
+  brideTitle: ["Director at Strong Group of Companies"],
 } as const;
 
 export function isLate(now = new Date()): boolean | null {

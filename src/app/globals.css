@@ -2763,3 +2763,25 @@ textarea.field__input {
 :lang(my) .travel__note {
   font-style: normal;
 }
+
+/* The card sets its English lines in a Latin serif. */
+.mycard__job {
+  font-family: var(--f-body);
+  font-size: clamp(14.5px, 3.9vw, 19px);
+  line-height: 1.4;
+}
+.mycard__job span {
+  display: block;
+}
+.mycard__text:lang(en) {
+  font-family: var(--f-body);
+  font-size: clamp(15px, 4vw, 19px);
+}
+.mycard__facts span:lang(en) {
+  font-family: var(--f-body);
+  font-size: 1.1em;
+  line-height: 1.5;
+}
+.mycard__and {
+  margin-top: 16px;
+}
