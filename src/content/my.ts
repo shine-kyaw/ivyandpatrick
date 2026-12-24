@@ -31,8 +31,8 @@ const my: Dict = {
   },
   hero: {
     subtitle: "",
-    sonOf: "{parents} ၏ သား၊",
-    daughterOf: "{parents} တို့၏ သမီး၊",
+    sonOf: "{parents} ၏ တစ်ဦးတည်းသောသား၊",
+    daughterOf: "{parents} တို့၏ သမီးကြီး၊",
     and: "နှင့်",
     body: cardText.body,
     dateLabel: "မင်္ဂလာနေ့ရက်",
@@ -224,6 +224,7 @@ const my: Dict = {
   },
   footer: {
     date: "၀၂ · ၀၃ · ၂၀၂၇",
+    credit: "ဤဝက်ဘ်ဆိုက်ကို Shine Min Han Kyaw ဖန်တီးသည်",
   },
 };
 

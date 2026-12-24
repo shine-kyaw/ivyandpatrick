@@ -66,6 +66,8 @@ export const couple = {
     // Full name, confirmed by Aster 2026-12-14; shown as "Paing Tha Htoo @ Patrick" (spelling corrected 2026-12-18).
     fullName: "Paing Tha Htoo",
     nameMy: "ပိုင်သာထူး",
+    /** With the honorific, as on the final card. */
+    cardNameMy: "မောင်ပိုင်သာထူး",
     parentsMy: "ဒေါ်ရီရီသာ",
     credentials: [
       "Director and CEO of Wynn and Htoo Group Company Limited",
@@ -76,7 +78,8 @@ export const couple = {
     name: "Ivy",
     fullName: "Su Myat Lin",
     nameMy: "စုမြတ်လင်း",
-    parentsMy: "ဦးဖေဝင်း + ဒေါ်လင်းလင်းမြင့်",
+    cardNameMy: "မစုမြတ်လင်း",
+    parentsMy: "(ဦးဖေဝင်း) + ဒေါ်လင်းလင်းမြင့်",
     credentials: [
       "Director at Strong Group of Companies",
       "Bachelor of Science in Business Administration with minor in Real Estate Development",
@@ -84,12 +87,17 @@ export const couple = {
   },
 } as const;
 
-/** Burmese invitation text, verbatim from the card. */
+/** Burmese invitation text, verbatim from the final card (P&I_Invitation_Burmese_A, 2026-12-18). */
 export const cardText = {
   title: "စုလျားရစ်ပတ်ထိမ်းမြားမင်္ဂလာဖိတ်ကြားလွှာ",
   body: "တို့ကိုနှစ်ဖက်မိဘတို့၏ ဝတ္တရားရှိသည်နှင့်အညီ “စုလျားရစ်ပတ် ထိမ်းမြားမင်္ဂလာ” ဆောင်နှင်းမည်ဖြစ်ပါ၍ ကြွရောက်ချီးမြှင့်ပေးပါရန် ခင်မင်လေးစားစွာဖြင့် ဖိတ်ကြားအပ်ပါသည်။",
   time: "နံနက် (၁၁:၀၀)နာရီ မှ (၁:၃၀)နာရီအထိ",
-  date: "၂၈ရက်၊ မတ်လ၊ ၂၀၂၇ခုနှစ်",
+  dateMyanmar: "၁၃၈၈ ခုနှစ်၊ တပေါင်းလဆန်း ၉ ရက်",
+  date: "၀၂-၀၃-၂၀၂၇ (အင်္ဂါနေ့)",
+  gifts: "ဂုဏ်သရေရှိ လူကြီးမင်းများကိုယ်တိုင်တက်ရောက်ချီးမြှင့်ခြင်းသည် အကောင်းဆုံးသော မင်္ဂလာလက်ဆောင်မွန်ဖြစ်ပါသဖြင့် မင်္ဂလာလက်ဆောင်ပေးခြင်းသီးခံပေးပါရန် မေတ္တရပ်ခံအပ်ပါသည်။",
+  /** Not on the card, which prints the venue in English: a Burmese rendering for the native reviewer. */
+  venue: "လော့တေးဟိုတယ် ခရစ္စတယ်ခန်းမ",
+  city: "ရန်ကုန်မြို့",
 } as const;
 
 export function isLate(now = new Date()): boolean | null {

@@ -1,5 +1,5 @@
 import type { Dict } from "@/content/en";
-import type { couple, Wedding } from "@/content/wedding";
+import type { cardText, couple, Wedding } from "@/content/wedding";
 import type { Lang } from "@/lib/rsvp-schema";
 
 export type { Lang };
@@ -11,6 +11,7 @@ export type SiteContent = {
   wedding: Wedding;
   couple: typeof couple;
   cardTitle: string;
+  cardText: typeof cardText;
   deadline: { en: string; my: string } | null;
   late: boolean;
 };

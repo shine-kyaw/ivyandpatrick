@@ -40,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ g
     dicts: { en, my },
     wedding,
     couple,
-    cardTitle: cardText.title,
+    cardTitle: cardText.title, cardText,
     deadline: wedding.rsvpDeadline ? formatDate(wedding.rsvpDeadline) : null,
     late: isLate() === true,
   };

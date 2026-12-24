@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Pyatthat } from "./Ornament";
 import type { Lang, SiteContent } from "./types";
 
 type Props = { lang: Lang; content: SiteContent };
@@ -48,6 +47,44 @@ function Countdown({ lang, content }: Props) {
   );
 }
 
+/** The Burmese front page: the printed card's own wording and order, with nothing in English. */
+function CardBurmese({ content }: { content: SiteContent }) {
+  const { couple, wedding, cardText } = content;
+  const h = content.dicts.my.hero;
+  const facts = [
+    { label: h.dateLabel, lines: [cardText.dateMyanmar, cardText.date] },
+    { label: h.timeLabel, lines: [cardText.time] },
+    { label: h.venueLabel, lines: [cardText.venue, cardText.city] },
+    { label: h.dressLabel, lines: [h.dress] },
+  ];
+  return (
+    <div className="mycard" lang="my">
+      <p className="mycard__title" data-rise-hero>{content.cardTitle}</p>
+      <h1 id="hero-title" className="mycard__names" tabIndex={-1} data-rise-hero>
+        <span className="mycard__line">{h.sonOf.replace("{parents}", couple.groom.parentsMy)}</span>
+        <span className="mycard__name">{couple.groom.cardNameMy}</span>
+        <span className="mycard__and">{h.and}</span>
+        <span className="mycard__line">{h.daughterOf.replace("{parents}", couple.bride.parentsMy)}</span>
+        <span className="mycard__name">{couple.bride.cardNameMy}</span>
+      </h1>
+      <p className="mycard__text" data-rise-hero>{cardText.body}</p>
+      <dl className="mycard__facts" data-rise-hero>
+        {facts.map((f) => (
+          <div key={f.label}>
+            <dt>{f.label}</dt>
+            <dd>
+              {f.lines.map((l) => (
+                <span key={l}>{l}</span>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {!wedding.gifts && <p className="mycard__text mycard__text--gifts" data-rise-hero>{cardText.gifts}</p>}
+    </div>
+  );
+}
+
 export default function Landing({ lang, content }: Props) {
   const t = content.dicts[lang];
   const L = t.landing;
@@ -68,30 +105,20 @@ export default function Landing({ lang, content }: Props) {
   return (
     <section id="home" className="hero landing" aria-labelledby="hero-title">
       <div className="invite">
-        <img className="invite__top" src="/art/frame-top.webp" width={881} height={510} alt="" fetchPriority="high" decoding="async" />
+        <img className="invite__top" src="/art/frame-top.webp" width={1000} height={717} alt="" fetchPriority="high" decoding="async" />
         <div className="invite__body">
-          <Pyatthat className="landing__crown" />
+          <img className="landing__monogram" src="/art/monogram.svg" width={80} height={85} alt="" decoding="async" />
+          {lang === "my" ? <CardBurmese content={content} /> : (
+          <>
           <p className="landing__eyebrow" data-rise-hero>
             {L.weddingOf}
           </p>
           <h1 id="hero-title" className="landing__names" tabIndex={-1} data-rise-hero>
-            {lang === "my" ? (
-              <>
-                <span lang="my" className="landing__name-my">{couple.groom.nameMy}</span>
-                <span className="landing__alias" lang="en">@ {couple.groom.name}</span>
-                <span className="landing__amp">{t.hero.and}</span>
-                <span lang="my" className="landing__name-my">{couple.bride.nameMy}</span>
-                <span className="landing__alias" lang="en">@ {couple.bride.name}</span>
-              </>
-            ) : (
-              <>
-                <span className="landing__name">{couple.groom.fullName}</span>
-                <span className="landing__alias">@ {couple.groom.name}</span>
-                <span className="landing__amp">&amp;</span>
-                <span className="landing__name">{couple.bride.fullName}</span>
-                <span className="landing__alias">@ {couple.bride.name}</span>
-              </>
-            )}
+            <span className="landing__name">{couple.groom.fullName}</span>
+            <span className="landing__alias">@ {couple.groom.name}</span>
+            <span className="landing__amp">&amp;</span>
+            <span className="landing__name">{couple.bride.fullName}</span>
+            <span className="landing__alias">@ {couple.bride.name}</span>
           </h1>
 
           <div className="landing__date" data-rise-hero>
@@ -128,6 +155,8 @@ export default function Landing({ lang, content }: Props) {
               <dd>{t.details.wear}</dd>
             </div>
           </dl>
+          </>
+          )}
 
           <div className="landing__actions" data-rise-hero>
             <a id="hero-cta" className="btn btn--primary" href="#rsvp">
@@ -148,7 +177,7 @@ export default function Landing({ lang, content }: Props) {
             </div>
           </div>
         </div>
-        <img className="invite__bottom" src="/art/frame-bottom.webp" width={881} height={482} alt="" decoding="async" />
+        <img className="invite__bottom" src="/art/frame-bottom.webp" width={1000} height={824} alt="" decoding="async" />
       </div>
       <div className="landing__countdown" data-rise>
         <Countdown lang={lang} content={content} />

@@ -85,6 +85,7 @@ export function Footer({ lang, content }: Props) {
         {couple.groom.nameMy} · {couple.bride.nameMy}
       </p>
       <p className="footer__date">{content.dicts[lang].footer.date}</p>
+      <p className="footer__credit">{content.dicts[lang].footer.credit}</p>
     </footer>
   );
 }

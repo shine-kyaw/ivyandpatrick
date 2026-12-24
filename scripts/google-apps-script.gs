@@ -136,7 +136,7 @@ function sendReceipt(r, isUpdate) {
   const html =
     `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:28px;background:#fbfaf5;border:1px solid #e3d2ae">` +
     `<p style="text-align:center;font-size:26px;font-style:italic;color:#4a4033;margin:0">Patrick &amp; Ivy</p>` +
-    `<p style="text-align:center;font-size:12px;letter-spacing:3px;color:#7d6134;margin:6px 0 22px">02 · 03 · 2027 · LOTTE HOTEL YANGON</p>` +
+    `<p style="text-align:center;font-size:12px;letter-spacing:3px;color:#7d6134;margin:6px 0 22px">${my ? "၀၂ မတ် ၂၀၂၇" : "02 Mar 2027"} · LOTTE HOTEL YANGON</p>` +
     `<p style="color:#4a4033">${esc(intro)}</p><table style="border-collapse:collapse;margin:8px 0 22px">${rows}</table>` +
     `<p style="text-align:center"><a href="${esc(r.editUrl)}" style="display:inline-block;padding:12px 24px;background:#7d6134;color:#fbfaf5;text-decoration:none;border-radius:2px">${esc(changeText)}</a></p>` +
     `<p style="font-size:12px;color:#6b604f;text-align:center">${esc(note)}</p></div>`;
@@ -157,7 +157,7 @@ function sendGuestNote(r) {
   const html =
     `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:28px;background:#fbfaf5;border:1px solid #e3d2ae">` +
     `<p style="text-align:center;font-size:26px;font-style:italic;color:#4a4033;margin:0">Patrick &amp; Ivy</p>` +
-    `<p style="text-align:center;font-size:12px;letter-spacing:3px;color:#7d6134;margin:6px 0 22px">02 · 03 · 2027 · LOTTE HOTEL YANGON</p>` +
+    `<p style="text-align:center;font-size:12px;letter-spacing:3px;color:#7d6134;margin:6px 0 22px">${my ? "၀၂ မတ် ၂၀၂၇" : "02 Mar 2027"} · LOTTE HOTEL YANGON</p>` +
     lines.map((l) => `<p style="color:#4a4033">${esc(l)}</p>`).join("") +
     `</div>`;
   MailApp.sendEmail({ to: g.to, subject, body: lines.join("\n\n"), htmlBody: html, name: FROM_NAME });

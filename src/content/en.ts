@@ -218,6 +218,7 @@ const en = {
   },
   footer: {
     date: "02 · 03 · 2027",
+    credit: "This app was made by Shine Min Han Kyaw",
   },
 };
 

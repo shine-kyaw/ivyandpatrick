@@ -17,6 +17,8 @@
   /* gold — rails and ornament (decorative), and a deep gold for type and buttons */
   --rail: #d0b683;
   --gold-soft: #e3d2ae;
+  --card: #f9f4ea;
+  --card-gold: #c5a66a;
   --gold-line: #9c8660; /* form boundaries: 3.4:1 on paper */
   --gold-ink: #7d6134; /* 5.5:1 on paper */
   --gold-ink-deep: #654d27;
@@ -640,10 +642,10 @@ a {
 .invite {
   /* The frame bleeds past the phone edge a little so the text column stays generous. */
   --iw: min(118vw, 880px);
-  --top-h: calc(var(--iw) * 510 / 881);
-  --bottom-h: calc(var(--iw) * 482 / 881);
-  --lift-top: calc(var(--top-h) * 0.3);
-  --lift-bottom: calc(var(--bottom-h) * 0.42);
+  --top-h: calc(var(--iw) * 717 / 1000);
+  --bottom-h: calc(var(--iw) * 824 / 1000);
+  --lift-top: calc(var(--top-h) * 0.76);
+  --lift-bottom: calc(var(--bottom-h) * 0.76);
   position: relative;
   width: var(--iw);
   margin-inline: calc((100% - var(--iw)) / 2);
@@ -684,23 +686,25 @@ a {
   pointer-events: none;
   background-image: linear-gradient(
     90deg,
-    transparent 10.98%,
-    var(--rail) 10.98% 11.38%,
-    transparent 11.38% 11.92%,
-    var(--rail) 11.92% 12.32%,
-    transparent 12.32% 14.9%,
-    var(--rail) 14.9% 15.3%,
-    transparent 15.3% 15.81%,
-    var(--rail) 15.81% 16.2%,
-    transparent 16.2% 83.85%,
-    var(--rail) 83.85% 84.25%,
-    transparent 84.25% 84.82%,
-    var(--rail) 84.82% 85.22%,
-    transparent 85.22% 87.71%,
-    var(--rail) 87.71% 88.11%,
-    transparent 88.11% 88.73%,
-    var(--rail) 88.73% 89.13%,
-    transparent 89.13%
+    transparent 7.65%,
+    var(--card) 7.65% 10.20%,
+    var(--card-gold) 10.20% 10.56%,
+    var(--card) 10.56% 11.16%,
+    var(--card-gold) 11.16% 11.51%,
+    var(--card) 11.51% 14.18%,
+    var(--card-gold) 14.18% 14.54%,
+    var(--card) 14.54% 15.13%,
+    var(--card-gold) 15.13% 15.49%,
+    var(--card) 15.49% 84.51%,
+    var(--card-gold) 84.51% 84.86%,
+    var(--card) 84.86% 85.46%,
+    var(--card-gold) 85.46% 85.82%,
+    var(--card) 85.82% 88.49%,
+    var(--card-gold) 88.49% 88.85%,
+    var(--card) 88.85% 89.44%,
+    var(--card-gold) 89.44% 89.81%,
+    var(--card) 89.81% 92.35%,
+    transparent 92.35%
   );
 }
 
@@ -2640,4 +2644,86 @@ textarea.field__input {
 .form__back {
   flex: none;
   padding-inline: 22px;
+}
+
+/* ------------------------------------------- monogram, Burmese card, credit */
+
+.landing__monogram {
+  width: clamp(76px, 20vw, 104px);
+  height: auto;
+  margin: 0 auto 18px;
+}
+
+.mycard {
+  width: 100%;
+  font-family: var(--f-my);
+  color: #6d5835;
+}
+.mycard__title {
+  font-weight: 700;
+  font-size: clamp(15.5px, 4.1vw, 24px);
+}
+.mycard__names {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 18px;
+  font-weight: 400;
+  outline: none;
+}
+.mycard__line,
+.mycard__and {
+  font-size: clamp(12.5px, 3.35vw, 18px);
+  text-wrap: balance;
+}
+.mycard__name {
+  font-weight: 700;
+  font-size: clamp(23px, 6.2vw, 34px);
+  line-height: 1.75;
+}
+.mycard__and {
+  margin-block: 8px;
+}
+.mycard__text {
+  max-width: 480px;
+  margin: 22px auto 0;
+  font-size: clamp(14px, 3.7vw, 17px);
+  text-wrap: balance;
+}
+.mycard__facts {
+  display: grid;
+  gap: 10px;
+  margin: 24px auto 0;
+  font-size: clamp(14px, 3.7vw, 17px);
+}
+.mycard__facts dt {
+  font-weight: 600;
+}
+.mycard__facts dd {
+  margin: 0;
+}
+.mycard__facts dd span {
+  display: block;
+}
+/* Wide enough for the card's own two columns: label + value. */
+@media (min-width: 640px) {
+  .mycard__facts {
+    width: fit-content;
+  }
+  .mycard__facts div {
+    display: grid;
+    grid-template-columns: 9.5em 1fr;
+    column-gap: 14px;
+    text-align: left;
+  }
+  .mycard__facts dt {
+    text-align: right;
+  }
+}
+
+.footer__credit {
+  margin-top: 22px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
 }
